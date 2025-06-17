@@ -3,6 +3,7 @@
 Almost same like [keepalive-for-react](https://github.com/irychen/keepalive-for-react), but delete some no need code in our system, and added `isPending` state when render view asynchronously(We really need it).
 
 - Only supported React 18+ which exported `useTransition` API
+- `@feoe/react-keepalive`
 
 ## Setup
 

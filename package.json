@@ -1,5 +1,5 @@
 {
-  "name": "react-keepalive",
+  "name": "@feoe/react-keepalive",
   "version": "0.0.0",
   "type": "module",
   "exports": {
