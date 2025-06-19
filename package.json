@@ -30,6 +30,7 @@
     "react-dom": ">=16.9.0"
   },
   "dependencies": {
+    "ahooks": "^3.8.5",
     "react-router": "^7.6.2"
   }
 }
