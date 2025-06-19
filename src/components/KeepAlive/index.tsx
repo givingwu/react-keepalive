@@ -17,6 +17,8 @@ import CacheComponent from "../CacheComponent";
 
 export type KeepAliveChildren = ReactNode | ReactElement | null | undefined;
 
+export const RENDERING_STATE = 'rendering-state'
+
 export interface KeepAliveProps {
     activeCacheKey: string;
     children?: KeepAliveChildren;
@@ -100,7 +102,9 @@ export interface KeepAliveAPI {
     getCacheNodes: () => Array<CacheNode>;
 }
 
-export interface KeepAliveRef extends KeepAliveAPI {}
+export interface KeepAliveRef extends KeepAliveAPI {
+    isPending?: boolean
+}
 
 export function useKeepAliveRef() {
     return useRef<KeepAliveRef>(null!);
@@ -252,6 +256,16 @@ function KeepAlive(props: KeepAliveProps) {
         destroyOther,
         getCacheNodes,
     }));
+
+    useLayoutEffect(() => {
+        const customEvent = new CustomEvent(RENDERING_STATE, {
+            detail: {
+                isPending
+            }
+        });
+
+        window.dispatchEvent(customEvent);
+    }, [isPending])
 
     return (
         <Fragment>
