@@ -1,6 +1,6 @@
-import { useEffect, useCallback, useMemo } from "react";
+import { useEffect, useCallback, useMemo, useRef } from "react";
 import { NavigateOptions, useLocation, useNavigate } from "react-router-dom";
-import { useKeepAliveContext } from "@/components/KeepAliveContext";
+import { useKeepAliveContext } from "../components/KeepAliveContext";
 
 /**
  * 注册一个回调函数，若路由是 KeepAlive，则在首次挂载和从缓存中激活时调用
@@ -8,17 +8,40 @@ import { useKeepAliveContext } from "@/components/KeepAliveContext";
  */
 export const useActivated = (callback: () => void) => {
 	const location = useLocation();
-	const { registerActivatedCallback } = useKeepAliveContext();
+	const { registerActivatedCallback, activeKey: currentActiveKey } =
+		useKeepAliveContext();
+	const hasExecutedRef = useRef(false);
 
 	const activeKey = useMemo(
 		() => location.pathname + location.search,
 		[location.pathname, location.search],
 	);
 
+	// 首次挂载时立即执行（如果当前路由是活跃的）
 	useEffect(() => {
-		const unregister = registerActivatedCallback(activeKey, callback);
+		if (activeKey === currentActiveKey && !hasExecutedRef.current) {
+			callback();
+			hasExecutedRef.current = true;
+		}
+	}, [activeKey, currentActiveKey, callback]);
+
+	// 注册缓存激活回调
+	useEffect(() => {
+		const wrappedCallback = () => {
+			callback();
+			hasExecutedRef.current = true;
+		};
+
+		const unregister = registerActivatedCallback(activeKey, wrappedCallback);
 		return unregister;
 	}, [activeKey, callback, registerActivatedCallback]);
+
+	// 当路由切换时重置执行标志
+	useEffect(() => {
+		if (activeKey !== currentActiveKey) {
+			hasExecutedRef.current = false;
+		}
+	}, [activeKey, currentActiveKey]);
 };
 
 /**
@@ -42,7 +65,7 @@ export const useDeactivated = (callback: () => void) => {
 
 /**
  * 获取路由缓存和控制缓存的方法
- * 提供 destroy / destroyAll / refresh 等方法
+ * 提供 destroy / destroyAll / refresh 等方法，以及生命周期管理
  */
 export const useKeepAlive = () => {
 	const location = useLocation();
@@ -67,19 +90,19 @@ export const useKeepAlive = () => {
 	}, [keepAliveRef]);
 
 	const refresh = useCallback(
-		(key?: string, options?: NavigateOptions) => {
+		(key?: string, navigateOptions?: NavigateOptions) => {
 			const targetKey = key || activeKey;
 			keepAliveRef.current?.clearCache(targetKey);
 
 			// 如果刷新的是当前活跃的路由，则需要重新加载
 			if (targetKey === currentActiveKey) {
 				navigate(targetKey, {
-					...options,
+					...navigateOptions,
 					replace: true,
 				});
 			}
 		},
-		[keepAliveRef, activeKey, currentActiveKey],
+		[keepAliveRef, activeKey, currentActiveKey, navigate],
 	);
 
 	const getCacheKeys = useCallback(() => {
@@ -128,6 +151,7 @@ export const useKeepAlive = () => {
 		/**
 		 * 刷新指定路由的缓存
 		 * @param key 缓存 key，不传则刷新当前路由
+		 * @param navigateOptions 导航选项
 		 */
 		refresh,
 		/**

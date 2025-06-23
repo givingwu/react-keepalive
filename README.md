@@ -1,297 +1,158 @@
-# KeepAlive 路由缓存系统
+# React KeepAlive
 
-基于 React Router v6 的路由缓存解决方案，提供类似 Vue `<keep-alive>` 的功能。
+React 路由缓存组件，支持 React Router v6+。
 
-## 🚀 快速开始
+## 🚀 特性
 
-### 1. 基础设置
+- 🔥 **生命周期优化**：useActivated 在挂载时立即执行
+- 📦 **轻量级**：核心代码精简，性能优异
+- 🔧 **类型安全**：完整的 TypeScript 支持
+- 🎯 **易于使用**：简单直观的 API 设计
+- 🔄 **灵活控制**：支持手动刷新和销毁缓存
+- 📊 **状态查询**：可查询缓存状态和数量
 
-在你的路由布局中使用 `KeepAliveOutlet` 替换 `<Outlet />`：
+## 📦 安装
 
-```tsx
-import { KeepAliveOutlet } from '@/components/Activity';
+```bash
+npm install @feoe/react-keepalive
+# 或
+yarn add @feoe/react-keepalive
+# 或
+pnpm add @feoe/react-keepalive
+```
 
-export default function Layout() {
-  return (
-    <div>
-      <nav>
-        {/* 导航栏 */}
-      </nav>
-      <main>
-        {/* 使用 KeepAliveOutlet 替换 <Outlet /> */}
-        <KeepAliveOutlet />
-      </main>
-    </div>
-  );
+## 🔧 API 文档
+
+### useActivated(callback)
+
+注册激活回调函数，在组件挂载和从缓存恢复时执行。
+
+**参数：**
+- `callback: () => void` - 激活时执行的回调函数
+
+**执行时机：**
+- 组件首次挂载时立即执行
+- 从缓存中恢复时执行
+
+### useDeactivated(callback)
+
+注册失活回调函数，在组件进入缓存状态时执行。
+
+**参数：**
+- `callback: () => void` - 失活时执行的回调函数
+
+**执行时机：**
+- 路由切换，组件进入缓存状态时
+
+### useKeepAlive()
+
+获取缓存控制方法和状态信息。
+
+**返回值：**
+```typescript
+{
+  activeKey: string;           // 当前路由的缓存 key
+  currentActiveKey: string;    // 全局当前活跃的缓存 key
+  destroy: (key?: string) => void;     // 销毁指定缓存
+  destroyAll: () => void;              // 销毁所有缓存
+  refresh: (key?: string, options?: NavigateOptions) => void; // 刷新缓存
+  getCacheKeys: () => string[];        // 获取所有缓存 keys
+  getCacheSize: () => number;          // 获取缓存数量
+  isActive: (key?: string) => boolean; // 检查是否为活跃路由
+  isCached: (key?: string) => boolean; // 检查是否已缓存
 }
 ```
-
-### 2. 在组件中使用生命周期 Hooks
-
-```tsx
-import { useActivated, useDeactivated, useKeepAlive } from '@/components/Activity';
-
-export default function MyPage() {
-  const { destroy, refresh, getCacheKeys } = useKeepAlive();
-
-  // 组件激活时调用（首次加载 + 从缓存恢复）
-  useActivated(() => {
-    console.log('页面被激活了！');
-    // 可以在这里刷新数据、重新订阅事件等
-  });
-
-  // 组件失活时调用（切换到其他路由时）
-  useDeactivated(() => {
-    console.log('页面被缓存了！');
-    // 可以在这里保存状态、取消订阅等
-  });
-
-  const handleRefresh = () => {
-    // 刷新当前页面缓存
-    refresh();
-  };
-
-  const handleDestroy = () => {
-    // 销毁当前页面缓存
-    destroy();
-  };
-
-  return (
-    <div>
-      <h1>我的页面</h1>
-      <button onClick={handleRefresh}>刷新页面</button>
-      <button onClick={handleDestroy}>清除缓存</button>
-    </div>
-  );
-}
-```
-
-## 📚 API 参考
-
-### Hooks
-
-#### `useActivated(callback: () => void)`
-
-注册激活回调函数，在以下时机调用：
-- 组件首次加载时
-- 从缓存中恢复时
-
-```tsx
-useActivated(() => {
-  console.log('组件被激活');
-  // 刷新数据
-  fetchData();
-});
-```
-
-#### `useDeactivated(callback: () => void)`
-
-注册失活回调函数，在以下时机调用：
-- 路由切换离开时
-- 组件被缓存时
-
-```tsx
-useDeactivated(() => {
-  console.log('组件被缓存');
-  // 保存状态
-  saveState();
-});
-```
-
-#### `useKeepAlive()`
-
-返回缓存控制方法：
-
-```tsx
-const {
-  activeKey,        // 当前路由的缓存 key
-  currentActiveKey, // 全局当前活跃的缓存 key
-  destroy,          // 销毁指定路由缓存
-  destroyAll,       // 销毁所有缓存
-  refresh,          // 刷新指定路由缓存
-  getCacheKeys,     // 获取所有缓存 keys
-  getCacheSize,     // 获取缓存数量
-  isActive,         // 检查是否为当前活跃路由
-  isCached,         // 检查是否已被缓存
-} = useKeepAlive();
-```
-
-### 组件
-
-#### `<KeepAliveOutlet />`
-
-用于替换 `<Outlet />`，提供路由缓存功能：
-
-```tsx
-<KeepAliveOutlet />
-```
-
-#### `<KeepAlive>`
-
-底层缓存组件，通常不需要直接使用：
-
-```tsx
-<KeepAlive activeKey="unique-key" maxCacheSize={10}>
-  {children}
-</KeepAlive>
-```
-
-**Props:**
-- `activeKey: string` - 当前活跃的缓存键
-- `maxCacheSize?: number` - 最大缓存数量（默认 20）
-- `cleanOnUnmount?: boolean` - 组件卸载时是否清理缓存（默认 true）
 
 ## 🎯 使用场景
 
-### 1. 表单页面缓存
+- **表单页面**：防止用户填写的表单数据丢失
+- **列表页面**：保持滚动位置和筛选条件
+- **详情页面**：避免重复加载数据
+- **多标签页**：实现标签页之间的快速切换
+
+## 📝 示例
+
+查看 `examples/keep-alive-transition` 目录中的完整示例，包含：
+
+- 基础 KeepAlive 用法
+- 生命周期 Hooks 示例
+- 缓存管理演示
+- 表单状态保持
+- 列表滚动位置保持
+
+### 使用方法
+
+#### 1. 基础用法
 
 ```tsx
-function FormPage() {
-  const [formData, setFormData] = useState({});
+import { useActivated, useDeactivated } from 'react-keepalive';
 
+function MyComponent() {
   useActivated(() => {
-    // 从缓存恢复时，数据会自动保留
-    console.log('表单页面激活，数据已保留');
+    console.log('组件被激活了！');
+    // 这里会在以下情况执行：
+    // 1. 组件首次挂载时
+    // 2. 从缓存中恢复时
   });
 
   useDeactivated(() => {
-    // 离开时自动保存到缓存
-    console.log('表单页面缓存，数据已保存');
+    console.log('组件被缓存了！');
+    // 这里会在组件进入缓存状态时执行
   });
 
-  return (
-    <form>
-      <input
-        value={formData.name}
-        onChange={e => setFormData({...formData, name: e.target.value})}
-      />
-      {/* 用户填写的内容会被自动缓存 */}
-    </form>
-  );
+  return <div>我的组件</div>;
 }
 ```
 
-### 2. 列表页面滚动位置保持
+#### 2. 与 useKeepAlive 组合使用
 
 ```tsx
-function ListPage() {
-  const scrollRef = useRef<HTMLDivElement>(null);
+import { useKeepAlive, useActivated, useDeactivated } from 'react-keepalive';
+
+function MyComponent() {
+  const keepAlive = useKeepAlive();
 
   useActivated(() => {
-    // 恢复滚动位置
-    console.log('列表页面激活，滚动位置已恢复');
+    console.log('页面激活了！');
   });
 
   useDeactivated(() => {
-    // 滚动位置会自动保存在组件状态中
-    console.log('列表页面缓存');
+    console.log('页面缓存了！');
   });
 
-  return (
-    <div ref={scrollRef}>
-      {/* 列表内容，滚动位置会被保持 */}
-    </div>
-  );
-}
-```
+  const handleRefresh = () => {
+    keepAlive.refresh(); // 刷新当前页面缓存
+  };
 
-### 3. 缓存管理页面
-
-```tsx
-function CacheManager() {
-  const { getCacheKeys, getCacheSize, destroy, destroyAll } = useKeepAlive();
-  const [cacheKeys, setCacheKeys] = useState<string[]>([]);
-
-  useEffect(() => {
-    setCacheKeys(getCacheKeys());
-  }, []);
+  const handleDestroy = () => {
+    keepAlive.destroy(); // 销毁当前页面缓存
+  };
 
   return (
     <div>
-      <h2>缓存管理 (共 {getCacheSize()} 个)</h2>
-      {cacheKeys.map(key => (
-        <div key={key}>
-          <span>{key}</span>
-          <button onClick={() => destroy(key)}>删除</button>
-        </div>
-      ))}
-      <button onClick={destroyAll}>清空所有缓存</button>
+      <p>缓存数量: {keepAlive.getCacheSize()}</p>
+      <p>是否已缓存: {keepAlive.isCached() ? '是' : '否'}</p>
+      <button onClick={handleRefresh}>刷新缓存</button>
+      <button onClick={handleDestroy}>销毁缓存</button>
     </div>
   );
 }
 ```
 
-## 🛠️ 高级配置
-
-### 自定义缓存键
-
-默认情况下，缓存键为 `pathname + search`，你可以自定义：
+#### 3. 生命周期执行时机
 
 ```tsx
-// 如果需要自定义缓存逻辑，可以直接使用 KeepAlive 组件
-function CustomKeepAlive() {
-  const location = useLocation();
-  const customKey = `${location.pathname}-${userId}`; // 基于用户ID的缓存
-
-  return (
-    <KeepAlive activeKey={customKey}>
-      <YourComponent />
-    </KeepAlive>
-  );
-}
+// 组件生命周期时序：
+// 1. 首次进入页面：mounted → useActivated 执行
+// 2. 离开页面：useDeactivated 执行（组件缓存，不销毁）
+// 3. 再次进入页面：useActivated 执行（从缓存恢复）
+// 4. 清理缓存：useDeactivated 执行 → 组件真正销毁
 ```
 
-### 配置缓存大小
+## 🤝 贡献
 
-```tsx
-<KeepAlive
-  activeKey={activeKey}
-  maxCacheSize={5}  // 最多缓存5个页面
-  cleanOnUnmount={false}  // 组件卸载时不清理缓存
->
-  {children}
-</KeepAlive>
-```
+欢迎提交 Issue 和 Pull Request！
 
-## ⚠️ 注意事项
+## 📄 License
 
-1. **缓存键唯一性**: 确保每个需要缓存的路由都有唯一的缓存键
-2. **内存管理**: 设置合适的 `maxCacheSize` 避免内存过度使用
-3. **副作用清理**: 在 `useDeactivated` 中清理定时器、订阅等副作用
-4. **数据更新**: 在 `useActivated` 中处理数据刷新逻辑
-
-## 🔄 与 Vue Keep-Alive 的对比
-
-| 功能 | Vue Keep-Alive | React KeepAlive |
-|-----|----------------|-----------------|
-| 基础缓存 | ✅ | ✅ |
-| 生命周期 | `activated`/`deactivated` | `useActivated`/`useDeactivated` |
-| 缓存控制 | `include`/`exclude` | `destroy`/`destroyAll` |
-| 最大缓存数 | `max` 属性 | `maxCacheSize` 属性 |
-| 手动刷新 | - | `refresh` 方法 |
-
-## Setup
-
-Install the dependencies:
-
-```bash
-pnpm install
-```
-
-## Get started
-
-Build the library:
-
-```bash
-pnpm build
-```
-
-Build the library in watch mode:
-
-```bash
-pnpm dev
-```
-
-## Inspiration
-
-- [keepalive-for-react](https://github.com/irychen/keepalive-for-react)
+MIT
