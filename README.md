@@ -85,7 +85,7 @@ pnpm add @feoe/react-keepalive
 #### 1. 基础用法
 
 ```tsx
-import { useActivated, useDeactivated } from 'react-keepalive';
+import { useActivated, useDeactivated } from '@feoe/react-keepalive';
 
 function MyComponent() {
   useActivated(() => {
@@ -107,33 +107,25 @@ function MyComponent() {
 #### 2. 与 useKeepAlive 组合使用
 
 ```tsx
-import { useKeepAlive, useActivated, useDeactivated } from 'react-keepalive';
+import { useKeepAlive, useActivated, useDeactivated } from '@feoe/react-keepalive';
 
 function MyComponent() {
-  const keepAlive = useKeepAlive();
+ const { activeKey, refresh, destroy, isCached, getCacheSize } = useKeepAlive();
 
-  useActivated(() => {
-    console.log('页面激活了！');
-  });
+	useActivated(() => {
+		console.log("🟢 缓存管理页面被激活", activeKey);
+	});
 
-  useDeactivated(() => {
-    console.log('页面缓存了！');
-  });
-
-  const handleRefresh = () => {
-    keepAlive.refresh(); // 刷新当前页面缓存
-  };
-
-  const handleDestroy = () => {
-    keepAlive.destroy(); // 销毁当前页面缓存
-  };
+	useDeactivated(() => {
+		console.log("🔴 缓存管理页面被缓存", activeKey);
+	});
 
   return (
     <div>
-      <p>缓存数量: {keepAlive.getCacheSize()}</p>
-      <p>是否已缓存: {keepAlive.isCached() ? '是' : '否'}</p>
-      <button onClick={handleRefresh}>刷新缓存</button>
-      <button onClick={handleDestroy}>销毁缓存</button>
+      <p>缓存数量: {getCacheSize()}</p>
+      <p>是否已缓存: {isCached() ? '是' : '否'}</p>
+      <button onClick={refresh}>刷新缓存</button>
+      <button onClick={destroy}>销毁缓存</button>
     </div>
   );
 }
