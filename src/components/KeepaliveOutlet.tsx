@@ -1,20 +1,7 @@
-import { KeepAlive } from "./KeepAlive";
-import { KeepAliveProvider, useKeepAliveContext } from "./KeepAliveContext";
+import { KeepAliveContent } from "./KeepAliveContent";
+import { KeepAliveProvider } from "./KeepAliveContext";
 import { memo, useMemo } from "react";
-import { useLocation, useOutlet } from "react-router-dom";
-
-const KeepAliveOutletContent = memo(function KeepAliveOutletContent() {
-	const outlet = useOutlet();
-	const { activeKey, keepAliveRef } = useKeepAliveContext();
-
-	return (
-		<KeepAlive ref={keepAliveRef} activeKey={activeKey}>
-			{outlet}
-		</KeepAlive>
-	);
-});
-
-KeepAliveOutletContent.displayName = "KeepAliveOutletContent";
+import { useLocation } from "react-router-dom";
 
 export const KeepAliveOutlet = memo(function KeepAliveOutlet() {
 	const location = useLocation();
@@ -25,7 +12,7 @@ export const KeepAliveOutlet = memo(function KeepAliveOutlet() {
 
 	return (
 		<KeepAliveProvider activeKey={activeKey}>
-			<KeepAliveOutletContent />
+			<KeepAliveContent />
 		</KeepAliveProvider>
 	);
 });

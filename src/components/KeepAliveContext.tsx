@@ -40,6 +40,7 @@ export const KeepAliveProvider: React.FC<KeepAliveProviderProps> = ({
 	const keepAliveRef = useRef<KeepAliveRef | null>(null);
 	const activatedCallbacks = useRef<Map<string, Set<() => void>>>(new Map());
 	const deactivatedCallbacks = useRef<Map<string, Set<() => void>>>(new Map());
+	// 初始化为空字符串，确保首次挂载时能触发激活回调
 	const prevActiveKey = useRef<string>(activeKey);
 
 	// 注册激活回调
@@ -53,8 +54,10 @@ export const KeepAliveProvider: React.FC<KeepAliveProviderProps> = ({
 			// 返回注销函数
 			return () => {
 				const callbacks = activatedCallbacks.current.get(key);
+
 				if (callbacks) {
 					callbacks.delete(callback);
+
 					if (callbacks.size === 0) {
 						activatedCallbacks.current.delete(key);
 					}
@@ -75,8 +78,10 @@ export const KeepAliveProvider: React.FC<KeepAliveProviderProps> = ({
 			// 返回注销函数
 			return () => {
 				const callbacks = deactivatedCallbacks.current.get(key);
+
 				if (callbacks) {
 					callbacks.delete(callback);
+
 					if (callbacks.size === 0) {
 						deactivatedCallbacks.current.delete(key);
 					}
@@ -89,6 +94,7 @@ export const KeepAliveProvider: React.FC<KeepAliveProviderProps> = ({
 	// 触发激活回调
 	const triggerActivatedCallbacks = useCallback((key: string) => {
 		const callbacks = activatedCallbacks.current.get(key);
+
 		if (callbacks) {
 			callbacks.forEach((callback) => {
 				try {
@@ -103,6 +109,7 @@ export const KeepAliveProvider: React.FC<KeepAliveProviderProps> = ({
 	// 触发失活回调
 	const triggerDeactivatedCallbacks = useCallback((key: string) => {
 		const callbacks = deactivatedCallbacks.current.get(key);
+
 		if (callbacks) {
 			callbacks.forEach((callback) => {
 				try {
@@ -125,6 +132,7 @@ export const KeepAliveProvider: React.FC<KeepAliveProviderProps> = ({
 			// 触发当前路由的激活回调
 			triggerActivatedCallbacks(activeKey);
 
+			// 更新前一个路由的 activeKey
 			prevActiveKey.current = activeKey;
 		}
 	}, [activeKey]);
