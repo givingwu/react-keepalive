@@ -1,5 +1,5 @@
 import { useEffect, useCallback, useMemo, useRef } from "react";
-import { NavigateOptions, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useKeepAliveContext } from "../components/KeepAliveContext";
 
 /**
@@ -69,7 +69,6 @@ export const useDeactivated = (callback: () => void) => {
  */
 export const useKeepAlive = () => {
 	const location = useLocation();
-	const navigate = useNavigate();
 	const { keepAliveRef, activeKey: currentActiveKey } = useKeepAliveContext();
 
 	const activeKey = useMemo(
@@ -90,19 +89,11 @@ export const useKeepAlive = () => {
 	}, [keepAliveRef]);
 
 	const refresh = useCallback(
-		(key?: string, navigateOptions?: NavigateOptions) => {
+		(key?: string) => {
 			const targetKey = key || activeKey;
-			keepAliveRef.current?.clearCache(targetKey);
-
-			// 如果刷新的是当前活跃的路由，则需要重新加载
-			if (targetKey === currentActiveKey) {
-				navigate(targetKey, {
-					...navigateOptions,
-					replace: true,
-				});
-			}
+			keepAliveRef.current?.refreshCache(targetKey);
 		},
-		[keepAliveRef, activeKey, currentActiveKey, navigate],
+		[keepAliveRef, activeKey],
 	);
 
 	const getCacheKeys = useCallback(() => {
@@ -149,9 +140,8 @@ export const useKeepAlive = () => {
 		 */
 		destroyAll,
 		/**
-		 * 刷新指定路由的缓存
+		 * 刷新指定路由的缓存（保持组件状态）
 		 * @param key 缓存 key，不传则刷新当前路由
-		 * @param navigateOptions 导航选项
 		 */
 		refresh,
 		/**

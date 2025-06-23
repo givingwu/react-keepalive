@@ -26,23 +26,27 @@ export interface KeepAliveProps {
 }
 
 export interface KeepAliveRef {
-	/**
-	 * 清理指定 key 的缓存
-	 */
-	clearCache: (key: string) => void;
-	/**
-	 * 清理所有缓存
-	 */
-	clearAllCache: () => void;
-	/**
-	 * 获取当前缓存的 keys
-	 */
-	getCacheKeys: () => string[];
-	/**
-	 * 获取缓存数量
-	 */
-	getCacheSize: () => number;
-}
+		/**
+		 * 刷新指定 key 的缓存
+		 */
+		refreshCache: (key: string) => void;
+		/**
+		 * 清理指定 key 的缓存
+		 */
+		clearCache: (key: string) => void;
+		/**
+		 * 清理所有缓存
+		 */
+		clearAllCache: () => void;
+		/**
+		 * 获取当前缓存的 keys
+		 */
+		getCacheKeys: () => string[];
+		/**
+		 * 获取缓存数量
+		 */
+		getCacheSize: () => number;
+	}
 
 interface CacheItem {
 	key: string;
@@ -78,6 +82,16 @@ export const KeepAlive = memo(
 				}
 			}, [maxCacheSize]);
 
+			// 刷新指定缓存
+			const refreshCache = useCallback((key: string) => {
+				const currentCache = cacheMap.current.get(key);
+
+				if (currentCache) {
+					currentCache.lastAccessTime = Date.now();
+					updateAccessOrder(key);
+				}
+			}, []);
+
 			// 清理指定缓存
 			const clearCache = useCallback((key: string) => {
 				cacheMap.current.delete(key);
@@ -97,6 +111,7 @@ export const KeepAlive = memo(
 			useImperativeHandle(
 				ref,
 				() => ({
+					refreshCache,
 					clearCache,
 					clearAllCache,
 					getCacheKeys: () => Array.from(cacheMap.current.keys()),

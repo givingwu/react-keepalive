@@ -9,7 +9,7 @@ import React, {
 } from "react";
 import { KeepAliveRef } from "./KeepAlive";
 
-export interface KeepAliveContextType {
+export interface IKeepAliveContext {
 	activeKey: string;
 	keepAliveRef: RefObject<KeepAliveRef>;
 	// 存储每个路由的激活/失活回调
@@ -26,7 +26,7 @@ export interface KeepAliveContextType {
 	triggerDeactivatedCallbacks: (key: string) => void;
 }
 
-const KeepAliveContext = createContext<KeepAliveContextType | null>(null);
+const KeepAliveContext = createContext<IKeepAliveContext | null>(null);
 
 export interface KeepAliveProviderProps {
 	children: React.ReactNode;
@@ -137,7 +137,7 @@ export const KeepAliveProvider: React.FC<KeepAliveProviderProps> = ({
 		}
 	}, [activeKey]);
 
-	const contextValue: KeepAliveContextType = useMemo(() => {
+	const contextValue: IKeepAliveContext = useMemo(() => {
 		return {
 			keepAliveRef,
 			activeKey,
