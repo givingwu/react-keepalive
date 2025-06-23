@@ -1,8 +1,5 @@
-import { KeepAlive } from "@/components/KeepAlive";
-import {
-	KeepAliveProvider,
-	useKeepAliveContext,
-} from "@/components/KeepAliveContext";
+import { KeepAlive } from "./KeepAlive";
+import { KeepAliveProvider, useKeepAliveContext } from "./KeepAliveContext";
 import { memo, useMemo } from "react";
 import { useLocation, useOutlet } from "react-router-dom";
 
