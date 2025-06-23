@@ -13,18 +13,21 @@ import {
 import { Activity } from "./Activity";
 
 export interface KeepAliveProps {
-	activeKey: string;
-	/**
-	 * 最大缓存数量，超过后会清理最老的缓存项
-	 * @default 10
-	 */
-	maxCacheSize?: number;
-	/**
-	 * 是否在组件卸载时清理所有缓存
-	 * @default true
-	 */
-	cleanOnUnmount?: boolean;
-}
+		/**
+		 * 当前活跃的 key
+		 */
+		activeKey: string;
+		/**
+		 * 最大缓存数量，超过后会清理最老的缓存项
+		 * @default 10
+		 */
+		maxCacheSize?: number;
+		/**
+		 * 是否在组件卸载时清理所有缓存
+		 * @default true
+		 */
+		cleanOnUnmount?: boolean;
+	}
 
 export interface KeepAliveRef {
 		/**
