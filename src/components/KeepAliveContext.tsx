@@ -1,0 +1,161 @@
+import React, {
+	createContext,
+	useContext,
+	useRef,
+	RefObject,
+	useCallback,
+	useEffect,
+	useMemo,
+} from "react";
+import { KeepAliveRef } from "./KeepAlive";
+
+export interface KeepAliveContextType {
+	activeKey: string;
+	keepAliveRef: RefObject<KeepAliveRef>;
+	// 存储每个路由的激活/失活回调
+	activatedCallbacks: RefObject<Map<string, Set<() => void>>>;
+	deactivatedCallbacks: RefObject<Map<string, Set<() => void>>>;
+	// 注册/注销回调函数
+	registerActivatedCallback: (key: string, callback: () => void) => () => void;
+	registerDeactivatedCallback: (
+		key: string,
+		callback: () => void,
+	) => () => void;
+	// 触发回调函数
+	triggerActivatedCallbacks: (key: string) => void;
+	triggerDeactivatedCallbacks: (key: string) => void;
+}
+
+const KeepAliveContext = createContext<KeepAliveContextType | null>(null);
+
+export interface KeepAliveProviderProps {
+	children: React.ReactNode;
+	activeKey: string;
+}
+
+export const KeepAliveProvider: React.FC<KeepAliveProviderProps> = ({
+	children,
+	activeKey,
+}) => {
+	const keepAliveRef = useRef<KeepAliveRef | null>(null);
+	const activatedCallbacks = useRef<Map<string, Set<() => void>>>(new Map());
+	const deactivatedCallbacks = useRef<Map<string, Set<() => void>>>(new Map());
+	const prevActiveKey = useRef<string>(activeKey);
+
+	// 注册激活回调
+	const registerActivatedCallback = useCallback(
+		(key: string, callback: () => void) => {
+			if (!activatedCallbacks.current.has(key)) {
+				activatedCallbacks.current.set(key, new Set());
+			}
+			activatedCallbacks.current.get(key)!.add(callback);
+
+			// 返回注销函数
+			return () => {
+				const callbacks = activatedCallbacks.current.get(key);
+				if (callbacks) {
+					callbacks.delete(callback);
+					if (callbacks.size === 0) {
+						activatedCallbacks.current.delete(key);
+					}
+				}
+			};
+		},
+		[],
+	);
+
+	// 注册失活回调
+	const registerDeactivatedCallback = useCallback(
+		(key: string, callback: () => void) => {
+			if (!deactivatedCallbacks.current.has(key)) {
+				deactivatedCallbacks.current.set(key, new Set());
+			}
+			deactivatedCallbacks.current.get(key)!.add(callback);
+
+			// 返回注销函数
+			return () => {
+				const callbacks = deactivatedCallbacks.current.get(key);
+				if (callbacks) {
+					callbacks.delete(callback);
+					if (callbacks.size === 0) {
+						deactivatedCallbacks.current.delete(key);
+					}
+				}
+			};
+		},
+		[],
+	);
+
+	// 触发激活回调
+	const triggerActivatedCallbacks = useCallback((key: string) => {
+		const callbacks = activatedCallbacks.current.get(key);
+		if (callbacks) {
+			callbacks.forEach((callback) => {
+				try {
+					callback();
+				} catch (error) {
+					console.error(`Error in activated callback for key ${key}:`, error);
+				}
+			});
+		}
+	}, []);
+
+	// 触发失活回调
+	const triggerDeactivatedCallbacks = useCallback((key: string) => {
+		const callbacks = deactivatedCallbacks.current.get(key);
+		if (callbacks) {
+			callbacks.forEach((callback) => {
+				try {
+					callback();
+				} catch (error) {
+					console.error(`Error in deactivated callback for key ${key}:`, error);
+				}
+			});
+		}
+	}, []);
+
+	// 监听 activeKey 变化，触发相应的回调
+	useEffect(() => {
+		if (prevActiveKey.current !== activeKey) {
+			// 触发前一个路由的失活回调
+			if (prevActiveKey.current) {
+				triggerDeactivatedCallbacks(prevActiveKey.current);
+			}
+
+			// 触发当前路由的激活回调
+			triggerActivatedCallbacks(activeKey);
+
+			prevActiveKey.current = activeKey;
+		}
+	}, [activeKey]);
+
+	const contextValue: KeepAliveContextType = useMemo(() => {
+		return {
+			keepAliveRef,
+			activeKey,
+			activatedCallbacks,
+			deactivatedCallbacks,
+			registerActivatedCallback,
+			registerDeactivatedCallback,
+			triggerActivatedCallbacks,
+			triggerDeactivatedCallbacks,
+		};
+	}, [activeKey]);
+
+	return (
+		<KeepAliveContext.Provider value={contextValue}>
+			{children}
+		</KeepAliveContext.Provider>
+	);
+};
+
+export const useKeepAliveContext = () => {
+	const context = useContext(KeepAliveContext);
+
+	if (!context) {
+		throw new Error(
+			"useKeepAliveContext must be used within a KeepAliveProvider",
+		);
+	}
+	return context;
+};

@@ -1,55 +1,16 @@
-import KeepAlive, { KeepAliveProps, KeepAliveRef, useKeepAliveRef } from "./components/KeepAlive";
-import useEffectOnActive from "./hooks/useEffectOnActive";
-import useKeepAliveContext from "./hooks/useKeepAliveContext";
-import useLayoutEffectOnActive from "./hooks/useLayoutEffectOnActive";
-import KeepAliveRouteOutlet from "./components/KeepAliveRouteOutlet";
+// 核心组件
+export { KeepAlive } from '@/components/KeepAlive';
+export type { KeepAliveProps, KeepAliveRef } from '@/components/KeepAlive';
 
-// 新增 Tabs 相关导出
-import { Tabs, TabsProps, TabItemProps } from "./components/Tabs";
-import TabsKeepAlive, {
-    TabsKeepAliveProps,
-} from "./components/TabsKeepAlive";
-import {
-    TabsKeepAliveProvider,
-    TabsKeepAliveProviderProps,
-    useTabsKeepAlive,
-    ActivityItem,
-    TabsKeepAliveContextType,
-} from "./components/TabsKeepAliveContext";
+export { Activity } from '@/components/Activity';
+export type { ActivityProps } from '@/components/Activity';
 
-/**
- * @deprecated since version 3.0.2. Use `useKeepAliveRef` instead.
- */
-const useKeepaliveRef = useKeepAliveRef;
+// Router 集成
+export { KeepAliveOutlet } from '@/components/KeepaliveOutlet';
 
-export {
-    // 原有导出
-    KeepAlive as default,
-    KeepAlive,
-    useKeepAliveRef,
-    useKeepaliveRef,
-    useEffectOnActive,
-    useLayoutEffectOnActive,
-    useKeepAliveContext,
-    KeepAliveRouteOutlet,
+// Context
+export { KeepAliveProvider, useKeepAliveContext } from '@/components/KeepAliveContext';
+export type { KeepAliveContextType, KeepAliveProviderProps } from '@/components/KeepAliveContext';
 
-    // 新增 Tabs 相关导出
-    Tabs,
-    TabsKeepAlive,
-    TabsKeepAliveProvider,
-    useTabsKeepAlive,
-};
-
-export type {
-    // 原有类型
-    KeepAliveRef,
-    KeepAliveProps,
-
-    // 新增类型
-    TabsProps,
-    TabItemProps,
-    TabsKeepAliveProps,
-    TabsKeepAliveProviderProps,
-    TabsKeepAliveContextType,
-    ActivityItem,
-};
+// Hooks
+export { useActivated, useDeactivated, useKeepAlive } from '@/hooks';
