@@ -209,11 +209,9 @@ export const KeepAlive = memo(
 				return Array.from(cacheMap.current.values()).map(({ key, node }) => {
 					const currentRefreshCount = refreshCount.get(key) || 0;
 					// 使用 key 和刷新次数组合作为 React key，强制重新渲染
-					const cachedKey = `${key}:${currentRefreshCount}`;
-
 					return (
 						<Activity
-							key={cachedKey}
+							key={`${key}:${currentRefreshCount}`}
 							mode={key === activeKey ? "visible" : "hidden"}
 						>
 							{node}
