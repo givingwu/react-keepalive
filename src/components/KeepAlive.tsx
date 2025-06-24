@@ -78,6 +78,7 @@ export const KeepAlive = memo(
 				if (index > -1) {
 					accessOrder.current.splice(index, 1);
 				}
+
 				accessOrder.current.push(key);
 			}, []);
 
@@ -117,28 +118,25 @@ export const KeepAlive = memo(
 			}, []);
 
 			// 刷新指定缓存（保持组件状态，只更新刷新计数）
-			const refreshCache = useCallback(
-				(key: string) => {
-					const cacheItem = cacheMap.current.get(key);
+			const refreshCache = useCallback((key: string) => {
+				const cacheItem = cacheMap.current.get(key);
 
-					if (cacheItem) {
-						const now = Date.now();
-						// 更新 lastAccessTime 到当前时间
-						cacheItem.lastAccessTime = now;
-						// 更新访问顺序
-						updateAccessOrder(key);
-						// 更新刷新计数来触发重新渲染
-						setRefreshCount((prev) => {
-							const newMap = new Map(prev);
-							const currentCount = newMap.get(key) || 0;
-							newMap.set(key, currentCount + 1);
+				if (cacheItem) {
+					const now = Date.now();
+					// 更新 lastAccessTime 到当前时间
+					cacheItem.lastAccessTime = now;
+					// 更新访问顺序
+					updateAccessOrder(key);
+					// 更新刷新计数来触发重新渲染
+					setRefreshCount((prev) => {
+						const newMap = new Map(prev);
+						const currentCount = newMap.get(key) || 0;
+						newMap.set(key, currentCount + 1);
 
-							return newMap;
-						});
-					}
-				},
-				[updateAccessOrder],
-			);
+						return newMap;
+					});
+				}
+			}, []);
 
 			// 清理所有缓存
 			const clearAllCache = useCallback(() => {
@@ -160,6 +158,15 @@ export const KeepAlive = memo(
 				[clearCache, clearAllCache, refreshCache],
 			);
 
+			// 组件卸载时清理全部缓存
+			useEffect(() => {
+				return () => {
+					if (cleanOnUnmount) {
+						clearAllCache();
+					}
+				};
+			}, [cleanOnUnmount, clearAllCache]);
+
 			// 确保当前活跃项始终在缓存中（使用 useMemo 避免重复计算）
 			const cacheUpdated = useMemo(() => {
 				const now = Date.now();
@@ -176,33 +183,15 @@ export const KeepAlive = memo(
 					updateAccessOrder(activeKey);
 					cleanOldestCache();
 
-					// 初始化刷新计数
-					setRefreshCount((prev) => {
-						if (!prev.has(activeKey)) {
-							const newMap = new Map(prev);
-							newMap.set(activeKey, 0);
-							return newMap;
-						}
-						return prev;
-					});
-
 					return true;
 				} else {
 					// 更新访问时间
 					currentCache.lastAccessTime = now;
 					updateAccessOrder(activeKey);
+
 					return false;
 				}
 			}, [activeKey, children, updateAccessOrder, cleanOldestCache]);
-
-			// 组件卸载时清理全部缓存
-			useEffect(() => {
-				return () => {
-					if (cleanOnUnmount) {
-						clearAllCache();
-					}
-				};
-			}, [cleanOnUnmount, clearAllCache]);
 
 			// 使用 useMemo 优化渲染性能，依赖 refreshCount 状态
 			const cachedElements = useMemo(() => {
