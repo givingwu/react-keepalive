@@ -51,15 +51,13 @@ pnpm add @feoe/react-keepalive
 **返回值：**
 ```typescript
 {
-  activeKey: string;           // 当前路由的缓存 key
-  currentActiveKey: string;    // 全局当前活跃的缓存 key
+  activeKey: string;                   // 全局当前活跃的缓存 key
   destroy: (key?: string) => void;     // 销毁指定缓存
   destroyAll: () => void;              // 销毁所有缓存
   refresh: (key?: string, options?: NavigateOptions) => void; // 刷新缓存
+  isCached: (key?: string) => boolean; // 检查是否已缓存
   getCacheKeys: () => string[];        // 获取所有缓存 keys
   getCacheSize: () => number;          // 获取缓存数量
-  isActive: (key?: string) => boolean; // 检查是否为活跃路由
-  isCached: (key?: string) => boolean; // 检查是否已缓存
 }
 ```
 
@@ -110,7 +108,7 @@ function MyComponent() {
 import { useKeepAlive, useActivated, useDeactivated } from '@feoe/react-keepalive';
 
 function MyComponent() {
- const { activeKey, refresh, destroy, isCached, getCacheSize } = useKeepAlive();
+ const { activeKey, refresh, destroy, getCacheSize } = useKeepAlive();
 
 	useActivated(() => {
 		console.log("🟢 缓存管理页面被激活", activeKey);
@@ -123,7 +121,6 @@ function MyComponent() {
   return (
     <div>
       <p>缓存数量: {getCacheSize()}</p>
-      <p>是否已缓存: {isCached() ? '是' : '否'}</p>
       <button onClick={refresh}>刷新缓存</button>
       <button onClick={destroy}>销毁缓存</button>
     </div>

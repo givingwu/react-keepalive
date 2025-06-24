@@ -68,20 +68,14 @@ export const useDeactivated = (callback: () => void) => {
  * 提供 destroy / destroyAll / refresh 等方法，以及生命周期管理
  */
 export const useKeepAlive = () => {
-	const location = useLocation();
-	const { keepAliveRef, activeKey: currentActiveKey } = useKeepAliveContext();
-
-	const activeKey = useMemo(
-		() => location.pathname + location.search,
-		[location.pathname, location.search],
-	);
+	const { keepAliveRef, activeKey } = useKeepAliveContext();
 
 	const destroy = useCallback(
 		(key?: string) => {
 			const targetKey = key || activeKey;
 			keepAliveRef.current?.clearCache(targetKey);
 		},
-		[keepAliveRef, activeKey],
+		[keepAliveRef],
 	);
 
 	const destroyAll = useCallback(() => {
@@ -104,18 +98,11 @@ export const useKeepAlive = () => {
 		return keepAliveRef.current?.getCacheSize() || 0;
 	}, [keepAliveRef]);
 
-	const isActive = useCallback(
-		(key?: string) => {
-			const targetKey = key || activeKey;
-			return targetKey === currentActiveKey;
-		},
-		[activeKey, currentActiveKey],
-	);
-
 	const isCached = useCallback(
 		(key?: string) => {
 			const targetKey = key || activeKey;
 			const cacheKeys = getCacheKeys();
+
 			return cacheKeys.includes(targetKey);
 		},
 		[activeKey, getCacheKeys],
@@ -123,13 +110,9 @@ export const useKeepAlive = () => {
 
 	return {
 		/**
-		 * 当前路由的缓存 key
-		 */
-		activeKey,
-		/**
 		 * 全局当前活跃的缓存 key
 		 */
-		currentActiveKey,
+		activeKey,
 		/**
 		 * 销毁指定路由的缓存
 		 * @param key 缓存 key，不传则销毁当前路由
@@ -145,6 +128,11 @@ export const useKeepAlive = () => {
 		 */
 		refresh,
 		/**
+		 * 检查指定路由是否已被缓存
+		 * @param key 缓存 key，不传则检查当前路由
+		 */
+		isCached,
+		/**
 		 * 获取所有缓存的 keys
 		 */
 		getCacheKeys,
@@ -152,15 +140,5 @@ export const useKeepAlive = () => {
 		 * 获取缓存数量
 		 */
 		getCacheSize,
-		/**
-		 * 检查指定路由是否为当前活跃路由
-		 * @param key 缓存 key，不传则检查当前路由
-		 */
-		isActive,
-		/**
-		 * 检查指定路由是否已被缓存
-		 * @param key 缓存 key，不传则检查当前路由
-		 */
-		isCached,
 	};
 };
