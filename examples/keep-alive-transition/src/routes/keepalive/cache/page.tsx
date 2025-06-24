@@ -5,30 +5,17 @@ import {
 	useKeepAliveContext,
 } from "@feoe/react-keepalive";
 import { Alert, Button, Card, message, Space, Tag, Typography } from "antd";
-import { memo, useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useState } from "react";
 
 const { Text } = Typography;
 
 // 缓存管理页面
 export default memo(function CachePage() {
-	const { activeKey, keepAliveRef } = useKeepAliveContext();
-	const keepalive = useKeepAlive();
-
-	console.log("activeKey: ", activeKey);
-	console.log("keepAliveRef: ", keepAliveRef);
-	console.log("keepaliveRef: ", keepalive);
+	const { keepAliveRef } = useKeepAliveContext();
+	const { activeKey, getCacheKeys, getCacheSize } = useKeepAlive();
 
 	const [cacheKeys, setCacheKeys] = useState<string[]>([]);
 
-	// 缓存操作方法
-	const getCacheKeys = useCallback(
-		() => keepAliveRef.current?.getCacheKeys() || [],
-		[keepAliveRef],
-	);
-	const getCacheSize = useCallback(
-		() => keepAliveRef.current?.getCacheSize() || 0,
-		[keepAliveRef],
-	);
 	const destroy = useCallback(
 		(key: string) => {
 			keepAliveRef.current?.clearCache(key);
@@ -42,22 +29,21 @@ export default memo(function CachePage() {
 	}, [keepAliveRef]);
 
 	const refreshCacheInfo = useCallback(() => {
-		setCacheKeys(getCacheKeys());
+		const keys = getCacheKeys();
+		console.log("refresh cache info :", keys);
+		setCacheKeys(keys);
 	}, [getCacheKeys]);
 
 	// 模拟 useActivated 行为
 	useActivated(() => {
-		console.log("🟢 缓存管理页面被激活 by useActivated");
+		console.log(`🟢 缓存管理页面被激活 from ${activeKey} by useActivated`);
+		refreshCacheInfo();
 	});
 
 	// 模拟 useDeactivated 行为
 	useDeactivated(() => {
-		console.log("🔴 缓存管理页面被缓存 by useDeactivated");
+		console.log(`🔴 缓存管理页面被缓存 from ${activeKey} by useDeactivated`);
 	});
-
-	useEffect(() => {
-		refreshCacheInfo();
-	}, [refreshCacheInfo]);
 
 	return (
 		<Card title="缓存管理中心" style={{ margin: "16px 0" }}>

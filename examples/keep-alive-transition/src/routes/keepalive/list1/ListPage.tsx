@@ -1,54 +1,32 @@
-import { useKeepAlive } from "@feoe/react-keepalive";
+import {
+	useActivated,
+	useDeactivated,
+	useKeepAlive,
+} from "@feoe/react-keepalive";
 import { Alert, Button, Card, Space, Tag, Typography } from "antd";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 const { Text } = Typography;
 
 // 列表页面组件
 export const ListPage = ({ pageId }: { pageId: string }) => {
-	const [scrollTop, setScrollTop] = useState(0);
+	// const [scrollTop, setScrollTop] = useState(0);
 	const [items] = useState(() =>
 		Array.from({ length: 100 }, (_, i) => `Item ${i + 1}`),
 	);
-	const scrollRef = useRef<HTMLDivElement>(null);
-	const {
-		activeKey: currentActiveKey,
-		refresh,
-		destroy,
-		getCacheKeys,
-		getCacheSize,
-	} = useKeepAlive();
-	const activeKey = `list-${pageId}`;
-	const prevActiveKeyRef = useRef<string>("");
-	const [isFirstRender, setIsFirstRender] = useState(true);
+	const { activeKey, refresh, destroy, getCacheKeys, getCacheSize } =
+		useKeepAlive();
 
 	// 模拟 useActivated 行为
-	useEffect(() => {
-		if (currentActiveKey === activeKey) {
-			console.log(`🟢 ListPage ${pageId} 被激活，恢复滚动位置: ${scrollTop}`);
-			// 恢复滚动位置
-			if (scrollRef.current) {
-				scrollRef.current.scrollTop = scrollTop;
-			}
-		}
-	}, [currentActiveKey, activeKey, pageId, scrollTop]);
+	useActivated(() => {
+		console.log(`🟢 ListPage ${activeKey} 被激活`);
+	});
 
 	// 模拟 useDeactivated 行为
-	useEffect(() => {
-		if (
-			prevActiveKeyRef.current === activeKey &&
-			currentActiveKey !== activeKey &&
-			!isFirstRender
-		) {
-			console.log(`🔴 ListPage ${pageId} 被缓存，保存滚动位置: ${scrollTop}`);
-		}
-		prevActiveKeyRef.current = currentActiveKey;
-		setIsFirstRender(false);
-	}, [currentActiveKey, activeKey, pageId, scrollTop, isFirstRender]);
+	useDeactivated(() => {
+		console.log(`🔴 ListPage ${activeKey} 被缓存`);
+	});
 
-	const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
-		setScrollTop(e.currentTarget.scrollTop);
-	};
 
 	return (
 		<Card
@@ -71,8 +49,6 @@ export const ListPage = ({ pageId }: { pageId: string }) => {
 
 				{/* 滚动列表 */}
 				<div
-					ref={scrollRef}
-					onScroll={handleScroll}
 					style={{
 						height: "200px",
 						overflow: "auto",
@@ -85,7 +61,7 @@ export const ListPage = ({ pageId }: { pageId: string }) => {
 							key={item}
 							style={{ padding: "8px", borderBottom: "1px solid #f0f0f0" }}
 						>
-							{item} - 当前滚动位置: {Math.round(scrollTop)}px
+							{item}
 						</div>
 					))}
 				</div>

@@ -1,4 +1,8 @@
-import { useKeepAlive } from "@feoe/react-keepalive";
+import {
+	useActivated,
+	useDeactivated,
+	useKeepAlive,
+} from "@feoe/react-keepalive";
 import { Alert, Button, Card, Input, Space, Tag, Typography } from "antd";
 import { useEffect, useRef, useState } from "react";
 
@@ -9,49 +13,36 @@ const FormPage = ({ pageId }: { pageId: string }) => {
 	const [formData, setFormData] = useState({ name: "", email: "", count: 0 });
 	const [activatedCount, setActivatedCount] = useState(0);
 	const [deactivatedCount, setDeactivatedCount] = useState(0);
-	const [isFirstRender, setIsFirstRender] = useState(true);
 	const timerRef = useRef<NodeJS.Timeout>(null);
 	const {
 		activeKey: currentActiveKey,
-		isActive,
 		isCached,
 		refresh,
 		destroy,
 	} = useKeepAlive();
 	const activeKey = `${pageId}`;
-	const prevActiveKeyRef = useRef<string>("");
 
 	// 模拟 useActivated 行为
-	useEffect(() => {
-		if (currentActiveKey === activeKey) {
-			console.log(`🟢 FormPage ${pageId} 被激活`);
-			setActivatedCount((prev) => prev + 1);
+	useActivated(() => {
+		console.log(`🟢 FormPage ${pageId} 被激活`);
+		setActivatedCount((prev) => prev + 1);
 
-			// 开始计时器
-			timerRef.current = setInterval(() => {
-				setFormData((prev) => ({ ...prev, count: prev.count + 1 }));
-			}, 1000);
-		}
-	}, [currentActiveKey, activeKey, pageId]);
+		// 开始计时器
+		timerRef.current = setInterval(() => {
+			setFormData((prev) => ({ ...prev, count: prev.count + 1 }));
+		}, 1000);
+	});
 
 	// 模拟 useDeactivated 行为
-	useEffect(() => {
-		if (
-			prevActiveKeyRef.current === activeKey &&
-			currentActiveKey !== activeKey &&
-			!isFirstRender
-		) {
-			console.log(`🔴 FormPage ${pageId} 被缓存`);
-			setDeactivatedCount((prev) => prev + 1);
+	useDeactivated(() => {
+		console.log(`🔴 FormPage ${pageId} 被缓存`);
+		setDeactivatedCount((prev) => prev + 1);
 
+		if (timerRef.current) {
 			// 清理计时器
-			if (timerRef.current) {
-				clearInterval(timerRef.current);
-			}
+			clearInterval(timerRef.current);
 		}
-		prevActiveKeyRef.current = currentActiveKey;
-		setIsFirstRender(false);
-	}, [currentActiveKey, activeKey, pageId, isFirstRender]);
+	});
 
 	// 组件创建和销毁
 	useEffect(() => {
@@ -78,7 +69,7 @@ const FormPage = ({ pageId }: { pageId: string }) => {
 						<div>
 							<Tag color="green">激活次数: {activatedCount}</Tag>
 							<Tag color="red">缓存次数: {deactivatedCount}</Tag>
-							<Tag color="blue">是否活跃: {isActive() ? "是" : "否"}</Tag>
+							<Tag color="blue">是否活跃: 是</Tag>
 							<Tag color="purple">是否缓存: {isCached() ? "是" : "否"}</Tag>
 						</div>
 					}
