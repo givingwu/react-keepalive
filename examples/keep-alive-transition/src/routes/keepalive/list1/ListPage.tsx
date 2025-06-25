@@ -1,32 +1,33 @@
-import {
-	useActivated,
-	useDeactivated,
-	useKeepAlive,
-} from "@feoe/react-keepalive";
+import { useActiveEffect, useKeepAlive } from "@feoe/react-keepalive";
 import { Alert, Button, Card, Space, Tag, Typography } from "antd";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const { Text } = Typography;
 
 // 列表页面组件
 export const ListPage = ({ pageId }: { pageId: string }) => {
-	// const [scrollTop, setScrollTop] = useState(0);
 	const [items] = useState(() =>
 		Array.from({ length: 100 }, (_, i) => `Item ${i + 1}`),
 	);
 	const { activeKey, refresh, destroy, getCacheKeys, getCacheSize } =
 		useKeepAlive();
 
-	// 模拟 useActivated 行为
-	useActivated(() => {
-		console.log(`🟢 into ListPage ${activeKey} useActivated`);
-	});
+	// 组件创建和销毁
+	useEffect(() => {
+		console.log(`📦 ListPage ${pageId} 组件被创建`);
 
-	// 模拟 useDeactivated 行为
-	useDeactivated(() => {
-		console.log(`🔴 into ListPage ${activeKey} useDeactivated`);
-	});
+		return () => {
+			console.log(`🗑️ ListPage ${pageId} 组件被销毁`);
+		};
+	}, [pageId]);
 
+	useActiveEffect(() => {
+		console.log(`🟢 into ListPage ${activeKey}`);
+
+		return () => {
+			console.log(`🔴 into ListPage ${activeKey}`);
+		};
+	});
 
 	return (
 		<Card

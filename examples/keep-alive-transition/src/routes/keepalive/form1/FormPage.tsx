@@ -1,8 +1,4 @@
-import {
-	useActivated,
-	useDeactivated,
-	useKeepAlive,
-} from "@feoe/react-keepalive";
+import { useActiveEffect, useKeepAlive } from "@feoe/react-keepalive";
 import { Alert, Button, Card, Input, Space, Tag, Typography } from "antd";
 import { useEffect, useRef, useState } from "react";
 
@@ -22,26 +18,25 @@ const FormPage = ({ pageId }: { pageId: string }) => {
 	} = useKeepAlive();
 	const activeKey = `${pageId}`;
 
-	// 模拟 useActivated 行为
-	useActivated(() => {
-		console.log(`🟢 into FormPage ${pageId} useActivated`);
+	// 模拟 useActiveEffect 行为
+	useActiveEffect(() => {
+		console.log(`🟢 into FormPage ${pageId} useActiveEffect`);
 		setActivatedCount((prev) => prev + 1);
 
 		// 开始计时器
 		timerRef.current = setInterval(() => {
 			setFormData((prev) => ({ ...prev, count: prev.count + 1 }));
 		}, 1000);
-	});
 
-	// 模拟 useDeactivated 行为
-	useDeactivated(() => {
-		console.log(`🔴 into FormPage ${pageId} useDeactivated`);
-		setDeactivatedCount((prev) => prev + 1);
+		return () => {
+			console.log(`🔴 into FormPage ${pageId} useActiveEffect`);
+			setDeactivatedCount((prev) => prev + 1);
 
-		if (timerRef.current) {
-			// 清理计时器
-			clearInterval(timerRef.current);
-		}
+			if (timerRef.current) {
+				// 清理计时器
+				clearInterval(timerRef.current);
+			}
+		};
 	});
 
 	// 组件创建和销毁

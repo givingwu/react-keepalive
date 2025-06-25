@@ -1,8 +1,4 @@
-import {
-	useActivated,
-	useDeactivated,
-	useKeepAlive,
-} from "@feoe/react-keepalive";
+import { useActiveEffect, useKeepAlive } from "@feoe/react-keepalive";
 import { Alert, Button, Card, Space, Tag, Typography } from "antd";
 import { memo, useCallback, useState } from "react";
 
@@ -20,14 +16,13 @@ export default memo(function CachePage() {
 	}, [getCacheKeys]);
 
 	// 模拟 useActivated 行为
-	useActivated(() => {
-		console.log(`🟢 缓存管理页面被激活 from ${activeKey} by useActivated`);
+	useActiveEffect(() => {
+		console.log(`🟢 缓存管理页面被激活 from ${activeKey}`);
 		refreshCacheInfo();
-	});
 
-	// 模拟 useDeactivated 行为
-	useDeactivated(() => {
-		console.log(`🔴 缓存管理页面被缓存 from ${activeKey} by useDeactivated`);
+		return () => {
+			console.log(`🔴 缓存管理页面被缓存 from ${activeKey}`);
+		};
 	});
 
 	return (
