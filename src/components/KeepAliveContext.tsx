@@ -10,21 +10,21 @@ import React, {
 import { KeepAliveRef } from "./KeepAlive";
 
 export interface IKeepAliveContext {
-	activeKey: string;
-	keepAliveRef: RefObject<KeepAliveRef>;
-	// 存储每个路由的激活/失活回调
-	activatedCallbacks: RefObject<Map<string, Set<() => void>>>;
-	deactivatedCallbacks: RefObject<Map<string, Set<() => void>>>;
-	// 注册/注销回调函数
-	registerActivatedCallback: (key: string, callback: () => void) => () => void;
-	registerDeactivatedCallback: (
-		key: string,
-		callback: () => void,
-	) => () => void;
-	// 触发回调函数
-	triggerActivatedCallbacks: (key: string) => void;
-	triggerDeactivatedCallbacks: (key: string) => void;
-}
+		activeKey: string;
+		keepAliveRef: RefObject<KeepAliveRef>;
+		// 注册/注销回调函数
+		registerActivatedCallback: (
+			key: string,
+			callback: () => void,
+		) => () => void;
+		registerDeactivatedCallback: (
+			key: string,
+			callback: () => void,
+		) => () => void;
+		// 触发回调函数
+		triggerActivatedCallbacks: (key: string) => void;
+		triggerDeactivatedCallbacks: (key: string) => void;
+	}
 
 const KeepAliveContext = createContext<IKeepAliveContext | null>(null);
 
@@ -129,11 +129,12 @@ export const KeepAliveProvider: React.FC<KeepAliveProviderProps> = ({
 				triggerDeactivatedCallbacks(prevActiveKey.current);
 			}
 
-			// 触发当前路由的激活回调
-			triggerActivatedCallbacks(activeKey);
-
-			// 更新前一个路由的 activeKey
-			prevActiveKey.current = activeKey;
+			setTimeout(() => {
+				// 触发当前路由的激活回调
+				triggerActivatedCallbacks(activeKey);
+				// 更新前一个路由的 activeKey
+				prevActiveKey.current = activeKey;
+			});
 		}
 	}, [activeKey]);
 
@@ -141,8 +142,6 @@ export const KeepAliveProvider: React.FC<KeepAliveProviderProps> = ({
 		return {
 			keepAliveRef,
 			activeKey,
-			activatedCallbacks,
-			deactivatedCallbacks,
 			registerActivatedCallback,
 			registerDeactivatedCallback,
 			triggerActivatedCallbacks,

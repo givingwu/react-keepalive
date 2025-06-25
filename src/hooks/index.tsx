@@ -1,16 +1,33 @@
-import { useEffect, useCallback, useMemo, useRef } from "react";
+import { useEffect, useCallback, useMemo } from "react";
 import { useLocation } from "react-router-dom";
 import { useKeepAliveContext } from "../components/KeepAliveContext";
 
 /**
- * 注册一个回调函数，若路由是 KeepAlive，则在首次挂载和从缓存中激活时调用
- * 时机与 Vue 的 onActivated 相同
+ * useActiveEffect
+ * @description 类似 useEffect 的 API，但针对 KeepAlive 组件的激活/失活生命周期
+ * @param onActivated 激活时的回调函数
+ * @returns 返回一个用于注册失活回调的函数
+ *
+ * 使用方式：
+ * ```tsx
+ * useActiveEffect(() => {
+ *   // 激活时的逻辑
+ *   console.log('组件激活');
+ *
+ *   return () => {
+ *     // 失活时的清理逻辑
+ *     console.log('组件失活');
+ *   };
+ * });
+ * ```
  */
-export const useActivated = (callback: () => void) => {
+export const useActiveEffect = (onActivated: React.EffectCallback) => {
 	const location = useLocation();
-	const { registerActivatedCallback, activeKey: currentActiveKey } =
-		useKeepAliveContext();
-	const hasExecutedRef = useRef(false);
+	const {
+		activeKey: currentActiveKey,
+		registerActivatedCallback,
+		registerDeactivatedCallback,
+	} = useKeepAliveContext();
 
 	const activeKey = useMemo(
 		() => location.pathname + location.search,
@@ -19,53 +36,43 @@ export const useActivated = (callback: () => void) => {
 
 	// 首次挂载时立即执行（如果当前路由是活跃的）
 	useEffect(() => {
-		if (activeKey === currentActiveKey && !hasExecutedRef.current) {
-			callback();
-			hasExecutedRef.current = true;
-		}
-	}, [activeKey, currentActiveKey, callback]);
+		let onDeactivated: ReturnType<React.EffectCallback> = undefined;
+		let unregisterActivatedCallback: ReturnType<React.EffectCallback> =
+			undefined;
+		let unregisterDeactivatedCallback: ReturnType<React.EffectCallback> =
+			undefined;
 
-	// 注册缓存激活回调
-	useEffect(() => {
-		const wrappedCallback = () => {
-			callback();
-			hasExecutedRef.current = true;
-		};
+		if (activeKey === currentActiveKey) {
+			setTimeout(() => {
+				onDeactivated = onActivated();
+				unregisterActivatedCallback = registerActivatedCallback(
+					activeKey,
+					onActivated,
+				);
 
-		const unregister = registerActivatedCallback(activeKey, wrappedCallback);
-		return unregister;
-	}, [activeKey, callback, registerActivatedCallback]);
+				// 如果返回的 onDeactivated 是个函数
+				if (typeof onDeactivated === "function") {
+					unregisterDeactivatedCallback = registerDeactivatedCallback(
+						activeKey,
+						onDeactivated,
+					);
+				}
+			});
 
-	// 当路由切换时重置执行标志
-	useEffect(() => {
-		if (activeKey !== currentActiveKey) {
-			hasExecutedRef.current = false;
+			return () => {
+				if (typeof onDeactivated === "function") {
+					onDeactivated();
+				}
+				unregisterActivatedCallback?.();
+				unregisterDeactivatedCallback?.();
+			};
 		}
 	}, [activeKey, currentActiveKey]);
 };
 
 /**
- * 注册一个回调函数，若路由是 KeepAlive，则在路由卸载和进入缓存时调用
- * 时机与 Vue 的 onDeactivated 相同
- */
-export const useDeactivated = (callback: () => void) => {
-	const location = useLocation();
-	const { registerDeactivatedCallback } = useKeepAliveContext();
-
-	const activeKey = useMemo(
-		() => location.pathname + location.search,
-		[location.pathname, location.search],
-	);
-
-	useEffect(() => {
-		const unregister = registerDeactivatedCallback(activeKey, callback);
-		return unregister;
-	}, [activeKey, callback, registerDeactivatedCallback]);
-};
-
-/**
- * 获取路由缓存和控制缓存的方法
- * 提供 destroy / destroyAll / refresh 等方法，以及生命周期管理
+ * useKeepAlive
+ * @description 获取路由缓存和控制缓存的方法，提供 destroy / destroyAll / refresh 等方法
  */
 export const useKeepAlive = () => {
 	const { keepAliveRef, activeKey } = useKeepAliveContext();
@@ -75,7 +82,7 @@ export const useKeepAlive = () => {
 			const targetKey = key || activeKey;
 			keepAliveRef.current?.clearCache(targetKey);
 		},
-		[keepAliveRef],
+		[keepAliveRef, activeKey],
 	);
 
 	const destroyAll = useCallback(() => {

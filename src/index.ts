@@ -2,12 +2,10 @@
 export { KeepAlive } from './components/KeepAlive';
 export type { KeepAliveProps, KeepAliveRef } from './components/KeepAlive';
 
-// Router 集成
+// 路由组件
 export { KeepAliveOutlet } from './components/KeepaliveOutlet';
-
-// Context
-export { KeepAliveProvider, useKeepAliveContext } from './components/KeepAliveContext';
-export type { IKeepAliveContext, KeepAliveProviderProps } from './components/KeepAliveContext';
+export { KeepAliveProvider } from './components/KeepAliveContext';
+export type { IKeepAliveContext } from './components/KeepAliveContext';
 
 // Hooks
-export { useActivated, useDeactivated, useKeepAlive } from './hooks';
+export { useActiveEffect, useKeepAlive } from './hooks';
