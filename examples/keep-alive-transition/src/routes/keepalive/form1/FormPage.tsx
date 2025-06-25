@@ -24,7 +24,7 @@ const FormPage = ({ pageId }: { pageId: string }) => {
 
 	// 模拟 useActivated 行为
 	useActivated(() => {
-		console.log(`🟢 FormPage ${pageId} 被激活`);
+		console.log(`🟢 into FormPage ${pageId} useActivated`);
 		setActivatedCount((prev) => prev + 1);
 
 		// 开始计时器
@@ -35,7 +35,7 @@ const FormPage = ({ pageId }: { pageId: string }) => {
 
 	// 模拟 useDeactivated 行为
 	useDeactivated(() => {
-		console.log(`🔴 FormPage ${pageId} 被缓存`);
+		console.log(`🔴 into FormPage ${pageId} useDeactivated`);
 		setDeactivatedCount((prev) => prev + 1);
 
 		if (timerRef.current) {
@@ -50,6 +50,7 @@ const FormPage = ({ pageId }: { pageId: string }) => {
 
 		return () => {
 			console.log(`🗑️ FormPage ${pageId} 组件被销毁`);
+
 			if (timerRef.current) {
 				clearInterval(timerRef.current);
 			}

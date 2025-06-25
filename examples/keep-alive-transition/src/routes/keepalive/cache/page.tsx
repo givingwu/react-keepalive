@@ -2,35 +2,20 @@ import {
 	useActivated,
 	useDeactivated,
 	useKeepAlive,
-	useKeepAliveContext,
 } from "@feoe/react-keepalive";
-import { Alert, Button, Card, message, Space, Tag, Typography } from "antd";
+import { Alert, Button, Card, Space, Tag, Typography } from "antd";
 import { memo, useCallback, useState } from "react";
 
 const { Text } = Typography;
 
 // 缓存管理页面
 export default memo(function CachePage() {
-	const { keepAliveRef } = useKeepAliveContext();
-	const { activeKey, getCacheKeys, getCacheSize } = useKeepAlive();
-
 	const [cacheKeys, setCacheKeys] = useState<string[]>([]);
-
-	const destroy = useCallback(
-		(key: string) => {
-			keepAliveRef.current?.clearCache(key);
-			message.success(`已销毁 ${key} 的缓存`);
-		},
-		[keepAliveRef],
-	);
-	const destroyAll = useCallback(() => {
-		keepAliveRef.current?.clearAllCache();
-		message.success("已清空所有缓存");
-	}, [keepAliveRef]);
+	const { activeKey, getCacheKeys, getCacheSize, refresh, destroy, destroyAll } =
+		useKeepAlive();
 
 	const refreshCacheInfo = useCallback(() => {
 		const keys = getCacheKeys();
-		console.log("refresh cache info :", keys);
 		setCacheKeys(keys);
 	}, [getCacheKeys]);
 
@@ -75,16 +60,27 @@ export default memo(function CachePage() {
 							cacheKeys.map((key) => (
 								<div key={key} style={{ marginBottom: 8 }}>
 									<Tag color="green">{key}</Tag>
-									<Button
-										size="small"
-										danger
-										onClick={() => {
-											destroy(key);
-											refreshCacheInfo();
-										}}
-									>
-										删除
-									</Button>
+									<Space>
+										<Button
+											size="small"
+											onClick={() => {
+												refresh(key);
+												refreshCacheInfo();
+											}}
+										>
+											刷新
+										</Button>
+										<Button
+											size="small"
+											danger
+											onClick={() => {
+												destroy(key);
+												refreshCacheInfo();
+											}}
+										>
+											删除
+										</Button>
+									</Space>
 								</div>
 							))
 						)}

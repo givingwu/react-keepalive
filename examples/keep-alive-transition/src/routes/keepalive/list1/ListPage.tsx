@@ -19,12 +19,12 @@ export const ListPage = ({ pageId }: { pageId: string }) => {
 
 	// 模拟 useActivated 行为
 	useActivated(() => {
-		console.log(`🟢 ListPage ${activeKey} 被激活`);
+		console.log(`🟢 into ListPage ${activeKey} useActivated`);
 	});
 
 	// 模拟 useDeactivated 行为
 	useDeactivated(() => {
-		console.log(`🔴 ListPage ${activeKey} 被缓存`);
+		console.log(`🔴 into ListPage ${activeKey} useDeactivated`);
 	});
 
 

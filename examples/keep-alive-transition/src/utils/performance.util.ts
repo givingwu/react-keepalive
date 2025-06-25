@@ -85,7 +85,7 @@ export const getPerformanceReport = () => {
     startTime: entry.startTime,
   })) as Performance[];
 
-  console.table(report);
+  // console.table(report);
   return report;
 };
 

@@ -4,7 +4,7 @@ import { memo, Suspense, type ReactNode } from "react";
 export default memo(function KeepAliveLayout() {
 	return (
 		<CustomSuspense>
-			<KeepAliveOutlet />
+			<KeepAliveOutlet maxCacheSize={5} />
 		</CustomSuspense>
 	);
 });

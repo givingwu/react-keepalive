@@ -13,11 +13,11 @@ export const KeepAliveExample = () => {
 	const { activeKey } = useKeepAlive();
 
 	useActivated(() => {
-		console.log("🟢 缓存管理页面被激活", activeKey);
+		console.log("🟢 useActivated 缓存管理页面激活", activeKey);
 	});
 
 	useDeactivated(() => {
-		console.log("🔴 缓存管理页面被缓存", activeKey);
+		console.log("🔴 useDeactivated 缓存管理页面失活", activeKey);
 	});
 
 	return (
