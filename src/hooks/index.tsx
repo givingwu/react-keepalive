@@ -1,6 +1,6 @@
-import { useEffect, useCallback, useMemo } from "react";
-import { useLocation } from "react-router-dom";
 import { useKeepAliveContext } from "../components/KeepAliveContext";
+import { useEffect, useMemo } from "react";
+import { useLocation } from "react-router-dom";
 
 /**
  * useActiveEffect
@@ -71,81 +71,12 @@ export const useActiveEffect = (onActivated: React.EffectCallback) => {
 };
 
 /**
- * useKeepAlive
- * @description 获取路由缓存和控制缓存的方法，提供 destroy / destroyAll / refresh 等方法
+ * useKeepAliveRef
+ * 快捷获取 KeepAliveContext 上下文中的 keepAliveRef
+ * @returns
  */
-export const useKeepAlive = () => {
-	const { keepAliveRef, activeKey } = useKeepAliveContext();
+export const useKeepAliveRef = () => {
+	const { keepAliveRef } = useKeepAliveContext();
 
-	const destroy = useCallback(
-		(key?: string) => {
-			const targetKey = key || activeKey;
-			keepAliveRef.current?.clearCache(targetKey);
-		},
-		[keepAliveRef, activeKey],
-	);
-
-	const destroyAll = useCallback(() => {
-		keepAliveRef.current?.clearAllCache();
-	}, [keepAliveRef]);
-
-	const refresh = useCallback(
-		(key?: string) => {
-			const targetKey = key || activeKey;
-			keepAliveRef.current?.refreshCache(targetKey);
-		},
-		[keepAliveRef, activeKey],
-	);
-
-	const getCacheKeys = useCallback(() => {
-		return keepAliveRef.current?.getCacheKeys() || [];
-	}, [keepAliveRef]);
-
-	const getCacheSize = useCallback(() => {
-		return keepAliveRef.current?.getCacheSize() || 0;
-	}, [keepAliveRef]);
-
-	const isCached = useCallback(
-		(key?: string) => {
-			const targetKey = key || activeKey;
-			const cacheKeys = getCacheKeys();
-
-			return cacheKeys.includes(targetKey);
-		},
-		[activeKey, getCacheKeys],
-	);
-
-	return {
-		/**
-		 * 全局当前活跃的缓存 key
-		 */
-		activeKey,
-		/**
-		 * 销毁指定路由的缓存
-		 * @param key 缓存 key，不传则销毁当前路由
-		 */
-		destroy,
-		/**
-		 * 销毁所有缓存
-		 */
-		destroyAll,
-		/**
-		 * 刷新指定路由的缓存（保持组件状态）
-		 * @param key 缓存 key，不传则刷新当前路由
-		 */
-		refresh,
-		/**
-		 * 检查指定路由是否已被缓存
-		 * @param key 缓存 key，不传则检查当前路由
-		 */
-		isCached,
-		/**
-		 * 获取所有缓存的 keys
-		 */
-		getCacheKeys,
-		/**
-		 * 获取缓存数量
-		 */
-		getCacheSize,
-	};
+	return keepAliveRef.current;
 };

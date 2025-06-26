@@ -1,11 +1,12 @@
 import React, {
 	createContext,
-	useContext,
 	useRef,
-	RefObject,
 	useCallback,
 	useEffect,
 	useMemo,
+	memo,
+	useContext,
+	RefObject,
 } from "react";
 import { KeepAliveRef } from "./KeepAlive";
 
@@ -26,18 +27,21 @@ export interface IKeepAliveContext {
 		triggerDeactivatedCallbacks: (key: string) => void;
 	}
 
-const KeepAliveContext = createContext<IKeepAliveContext | null>(null);
+export const KeepAliveContext = createContext<IKeepAliveContext | undefined>(
+	undefined,
+);
 
 export interface KeepAliveProviderProps {
-	children: React.ReactNode;
-	activeKey: string;
-}
+		children: React.ReactNode;
+		activeKey: string;
+		keepAliveRef: RefObject<KeepAliveRef>;
+	}
 
-export const KeepAliveProvider: React.FC<KeepAliveProviderProps> = ({
+export const KeepAliveProvider = memo(function KeepAliveProvider({
 	children,
 	activeKey,
-}) => {
-	const keepAliveRef = useRef<KeepAliveRef | null>(null);
+	keepAliveRef,
+}: KeepAliveProviderProps) {
 	const activatedCallbacks = useRef<Map<string, Set<() => void>>>(new Map());
 	const deactivatedCallbacks = useRef<Map<string, Set<() => void>>>(new Map());
 	// 初始化为空字符串，确保首次挂载时能触发激活回调
@@ -140,8 +144,8 @@ export const KeepAliveProvider: React.FC<KeepAliveProviderProps> = ({
 
 	const contextValue: IKeepAliveContext = useMemo(() => {
 		return {
-			keepAliveRef,
 			activeKey,
+			keepAliveRef,
 			registerActivatedCallback,
 			registerDeactivatedCallback,
 			triggerActivatedCallbacks,
@@ -154,8 +158,12 @@ export const KeepAliveProvider: React.FC<KeepAliveProviderProps> = ({
 			{children}
 		</KeepAliveContext.Provider>
 	);
-};
+});
 
+/**
+ * 获取 KeepAliveContext 上下文
+ * @returns KeepAliveContext
+ */
 export const useKeepAliveContext = () => {
 	const context = useContext(KeepAliveContext);
 
@@ -164,5 +172,6 @@ export const useKeepAliveContext = () => {
 			"useKeepAliveContext must be used within a KeepAliveProvider",
 		);
 	}
+
 	return context;
 };
