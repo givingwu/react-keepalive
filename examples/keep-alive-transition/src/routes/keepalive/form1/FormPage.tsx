@@ -10,7 +10,11 @@ const { Text } = Typography;
 
 // 测试页面组件 - 表单页面
 const FormPage = ({ pageId }: { pageId: string }) => {
-	const [formData, setFormData] = useState({ name: "", email: "", count: 0 });
+	const [formData, setFormData] = useState({
+		name: pageId,
+		email: pageId,
+		count: 0,
+	});
 	const [activatedCount, setActivatedCount] = useState(0);
 	const [deactivatedCount, setDeactivatedCount] = useState(0);
 	const timerRef = useRef<NodeJS.Timeout>(null);

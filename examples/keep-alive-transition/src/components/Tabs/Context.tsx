@@ -3,7 +3,6 @@ import {
 	useContext,
 	useState,
 	useCallback,
-	useRef,
 	useEffect,
 	type RefObject,
 	useMemo,
@@ -12,7 +11,10 @@ import {
 	useTransition,
 } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { type KeepAliveRef } from "@feoe/react-keepalive";
+import {
+	type KeepAliveOutletProps,
+	type KeepAliveRef,
+} from "@feoe/react-keepalive";
 
 /**
  * ActivityItem 接口定义
@@ -53,13 +55,14 @@ export interface TabsKeepAliveContextType {
 export const TabsKeepAliveContext =
 	createContext<TabsKeepAliveContextType | null>(null);
 
-export interface TabsKeepAliveProviderProps {
+export interface TabsKeepAliveProviderProps extends KeepAliveOutletProps {
 	defaultActiveKey?: string;
 	defaultActivities?: ActivityItem[];
 }
 
 export const TabsKeepAliveProvider = memo(function TabsKeepAliveProvider({
 	children,
+	keepAliveRef,
 	defaultActiveKey = "",
 	defaultActivities = [],
 }: PropsWithChildren<TabsKeepAliveProviderProps>) {
@@ -67,7 +70,6 @@ export const TabsKeepAliveProvider = memo(function TabsKeepAliveProvider({
 	const [isPending, startTransition] = useTransition();
 	const [tabs, setTabs] = useState<ActivityItem[]>(defaultActivities);
 
-	const aliveRef = useRef<KeepAliveRef>(null);
 	const location = useLocation();
 	const activeKey = useMemo(
 		() => defaultActiveKey || location.pathname + location.search,
@@ -152,7 +154,7 @@ export const TabsKeepAliveProvider = memo(function TabsKeepAliveProvider({
 			});
 
 			// 同时从 KeepAlive 中销毁
-			aliveRef?.current?.destroy(targetKey);
+			keepAliveRef?.current?.destroy(targetKey);
 		},
 		[activeKey],
 	);
@@ -161,7 +163,7 @@ export const TabsKeepAliveProvider = memo(function TabsKeepAliveProvider({
 	const refreshTab = useCallback(
 		(path?: string) => {
 			const targetKey = path || activeKey;
-			aliveRef?.current?.refresh(targetKey);
+			keepAliveRef?.current?.refresh(targetKey);
 		},
 		[activeKey],
 	);
@@ -177,7 +179,7 @@ export const TabsKeepAliveProvider = memo(function TabsKeepAliveProvider({
 			});
 
 			// 从 KeepAlive 中销毁其他标签
-			aliveRef?.current?.destroyOther(targetKey);
+			keepAliveRef?.current?.destroyOther(targetKey);
 		},
 		[activeKey],
 	);
@@ -185,7 +187,7 @@ export const TabsKeepAliveProvider = memo(function TabsKeepAliveProvider({
 	// closeAll - 关闭所有标签
 	const closeAll = useCallback(() => {
 		setTabs([]);
-		aliveRef?.current?.destroyAll();
+		keepAliveRef?.current?.destroyAll();
 	}, []);
 
 	// closeLeft - 关闭左侧标签
@@ -202,7 +204,7 @@ export const TabsKeepAliveProvider = memo(function TabsKeepAliveProvider({
 			});
 
 			if (leftKeys.length > 0) {
-				aliveRef?.current?.destroy(leftKeys);
+				keepAliveRef?.current?.destroy(leftKeys);
 			}
 		}
 	}, []);
@@ -221,7 +223,7 @@ export const TabsKeepAliveProvider = memo(function TabsKeepAliveProvider({
 			});
 
 			if (rightKeys.length > 0) {
-				aliveRef?.current?.destroy(rightKeys);
+				keepAliveRef?.current?.destroy(rightKeys);
 			}
 		}
 	}, []);
@@ -260,7 +262,7 @@ export const TabsKeepAliveProvider = memo(function TabsKeepAliveProvider({
 			tabs,
 			isPending,
 			activeKey,
-			aliveRef,
+			aliveRef: keepAliveRef,
 			clickTab,
 			pushTab,
 			closeTab,

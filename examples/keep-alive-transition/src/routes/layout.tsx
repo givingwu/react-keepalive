@@ -1,32 +1,21 @@
 import { PerformanceMonitoringLayout } from "@/components/Performance";
 import { ProLayout } from "@ant-design/pro-components";
 import defaultProps from "./defaultProps";
-import { useMemo, useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import {
 	GithubFilled,
 	InfoCircleFilled,
 	QuestionCircleFilled,
 } from "@ant-design/icons";
-import { Link, useLocation, useOutlet } from "react-router-dom";
+import { Link } from "react-router-dom";
 import Tabs from "@/components/Tabs";
 import { TabsKeepAliveProvider } from "@/components/Tabs/Context";
-import {
-	KeepAlive,
-	KeepAliveOutlet,
-	KeepAliveProvider,
-	KeepAliveRefProvider,
-	type KeepAliveRef,
-} from "@feoe/react-keepalive";
+import { KeepAliveOutlet, type KeepAliveRef } from "@feoe/react-keepalive";
 
-export default function RootLayout() {
+export default memo(function RootLayout() {
+	console.log("into RootLayout render");
 	const [pathname, setPathname] = useState("/");
-	const location = useLocation();
-	const outlet = useOutlet();
 	const aliveRef = useRef<KeepAliveRef>(undefined);
-	const activeKey = useMemo(
-		() => location.pathname + location.search,
-		[location.pathname, location.search],
-	);
 
 	return (
 		<ProLayout
@@ -79,15 +68,11 @@ export default function RootLayout() {
 			)}
 		>
 			<PerformanceMonitoringLayout>
-				<TabsKeepAliveProvider>
+				<TabsKeepAliveProvider keepAliveRef={aliveRef}>
 					<Tabs />
 				</TabsKeepAliveProvider>
-				<KeepAliveOutlet
-					keepAliveRef={aliveRef}
-					maxCacheSize={5}
-					activeKey={activeKey}
-				/>
+				<KeepAliveOutlet keepAliveRef={aliveRef} maxCacheSize={5} />
 			</PerformanceMonitoringLayout>
 		</ProLayout>
 	);
-}
+});
