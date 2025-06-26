@@ -1,4 +1,4 @@
-import { useActiveEffect, useKeepAlive } from "@feoe/react-keepalive";
+import { useActiveEffect, useKeepAliveRef } from "@feoe/react-keepalive";
 import { Alert, Button, Card, Space, Tag, Typography } from "antd";
 import { memo, useCallback, useState } from "react";
 
@@ -7,8 +7,10 @@ const { Text } = Typography;
 // 缓存管理页面
 export default memo(function CachePage() {
 	const [cacheKeys, setCacheKeys] = useState<string[]>([]);
-	const { activeKey, getCacheKeys, getCacheSize, refresh, destroy, destroyAll } =
-		useKeepAlive();
+	const { getCacheKeys, getCacheSize, refresh, destroy, destroyAll } =
+		useKeepAliveRef();
+
+	const activeKey = "/keepalive/cache";
 
 	const refreshCacheInfo = useCallback(() => {
 		const keys = getCacheKeys();
@@ -98,3 +100,4 @@ export default memo(function CachePage() {
 		</Card>
 	);
 });
+

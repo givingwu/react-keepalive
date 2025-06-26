@@ -1,4 +1,4 @@
-import { useActiveEffect, useKeepAlive } from "@feoe/react-keepalive";
+import { useActiveEffect, useKeepAliveRef } from "@feoe/react-keepalive";
 import { Alert, Button, Card, Space, Tag, Typography } from "antd";
 import { useEffect, useState } from "react";
 
@@ -9,8 +9,7 @@ export const ListPage = ({ pageId }: { pageId: string }) => {
 	const [items] = useState(() =>
 		Array.from({ length: 100 }, (_, i) => `Item ${i + 1}`),
 	);
-	const { activeKey, refresh, destroy, getCacheKeys, getCacheSize } =
-		useKeepAlive();
+	const { refresh, destroy, getCacheKeys, getCacheSize } = useKeepAliveRef();
 
 	// 组件创建和销毁
 	useEffect(() => {
@@ -22,10 +21,10 @@ export const ListPage = ({ pageId }: { pageId: string }) => {
 	}, [pageId]);
 
 	useActiveEffect(() => {
-		console.log(`🟢 into ListPage ${activeKey}`);
+		console.log(`🟢 into ListPage ${pageId}`);
 
 		return () => {
-			console.log(`🔴 into ListPage ${activeKey}`);
+			console.log(`🔴 into ListPage ${pageId}`);
 		};
 	});
 

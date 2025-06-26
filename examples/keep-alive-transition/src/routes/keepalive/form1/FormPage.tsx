@@ -1,4 +1,8 @@
-import { useActiveEffect, useKeepAlive } from "@feoe/react-keepalive";
+import {
+	useActiveEffect,
+	useKeepAliveRef,
+	useKeepAliveContext,
+} from "@feoe/react-keepalive";
 import { Alert, Button, Card, Input, Space, Tag, Typography } from "antd";
 import { useEffect, useRef, useState } from "react";
 
@@ -10,12 +14,8 @@ const FormPage = ({ pageId }: { pageId: string }) => {
 	const [activatedCount, setActivatedCount] = useState(0);
 	const [deactivatedCount, setDeactivatedCount] = useState(0);
 	const timerRef = useRef<NodeJS.Timeout>(null);
-	const {
-		activeKey: currentActiveKey,
-		isCached,
-		refresh,
-		destroy,
-	} = useKeepAlive();
+	const { activeKey: currentActiveKey } = useKeepAliveContext();
+	const { refresh, destroy, isCached } = useKeepAliveRef();
 	const activeKey = `${pageId}`;
 
 	// 模拟 useActiveEffect 行为

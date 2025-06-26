@@ -1,18 +1,15 @@
-import { useActiveEffect, useKeepAlive } from "@feoe/react-keepalive";
+import { useActiveEffect } from "@feoe/react-keepalive";
 import { Card, Typography, Divider, Alert } from "antd";
 
 const { Text, Paragraph } = Typography;
 
 // 主示例组件
 export const KeepAliveExample = () => {
-	console.log("into KeepAliveExample page render");
-	const { activeKey } = useKeepAlive();
-
 	useActiveEffect(() => {
-		console.log("🟢 useActiveEffect 缓存管理页面激活", activeKey);
+		console.log("🟢 useActiveEffect 缓存管理页面激活 from /keepalive");
 
 		return () => {
-			console.log("🔴 useActiveEffect 缓存管理页面失活", activeKey);
+			console.log("🔴 useActiveEffect 缓存管理页面失活 from /keepalive");
 		};
 	});
 
