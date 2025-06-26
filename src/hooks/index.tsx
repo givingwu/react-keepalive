@@ -1,3 +1,4 @@
+import { KeepAliveRef } from "@/components/KeepAlive";
 import { useKeepAliveContext } from "../components/KeepAliveContext";
 import { useEffect, useMemo } from "react";
 import { useLocation } from "react-router-dom";
@@ -78,5 +79,5 @@ export const useActiveEffect = (onActivated: React.EffectCallback) => {
 export const useKeepAliveRef = () => {
 	const { keepAliveRef } = useKeepAliveContext();
 
-	return keepAliveRef.current;
+	return keepAliveRef.current as KeepAliveRef;
 };

@@ -4,7 +4,7 @@ import { memo, useMemo, useRef } from "react";
 import { useLocation, useOutlet } from "react-router-dom";
 
 export interface KeepAliveOutletProps extends Partial<KeepAliveProps> {
-	keepAliveRef?: React.RefObject<KeepAliveRef>;
+	keepAliveRef?: React.RefObject<KeepAliveRef | undefined>;
 }
 
 /**
