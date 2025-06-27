@@ -1,13 +1,13 @@
 import { memo } from "react";
-import { Link, useLoaderData } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { PageContainer, ProTable } from "@ant-design/pro-components";
 import { Button } from "antd";
-import type { loader } from "./page.data.bak";
+// import type { loader } from "./page.data.bak";
 import { blogs } from "./data";
 
 export default memo(function BlogsPage() {
 	// const blogs = useLoaderData<Awaited<ReturnType<typeof loader>>>();
-console.log('blogs render');
+	console.log("blogs render");
 
 	return (
 		<PageContainer

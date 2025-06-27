@@ -1,5 +1,9 @@
-import { ProSkeleton } from "@ant-design/pro-components";
+import { PageContainer, ProSkeleton } from '@ant-design/pro-components';
 
 export default function Loading() {
-	return <ProSkeleton type="descriptions" />;
+  return (
+    <PageContainer>
+      <ProSkeleton type="descriptions" />
+    </PageContainer>
+  );
 }

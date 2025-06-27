@@ -205,6 +205,7 @@ export const Tabs = memo(function Tabs({
 
 	// 渲染标签项
 	const renderTabItems = useCallback(() => {
+		console.log("tabs: ", tabs);
 		return tabs.map((item) => {
 			const isActive = item.key === activeKey;
 			const itemClassName = `${tabItemClassName} ${isActive ? activeTabClassName : ""}`;
