@@ -279,3 +279,4 @@ export const KeepAlive = forwardRef<
 	return cachedElements;
 });
 
+KeepAlive.displayName = "KeepAlive";

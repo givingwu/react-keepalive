@@ -38,3 +38,5 @@ export const KeepAliveOutlet = memo(function KeepAliveOutlet({
 		</KeepAliveProvider>
 	);
 });
+
+KeepAliveOutlet.displayName = "KeepAliveOutlet";

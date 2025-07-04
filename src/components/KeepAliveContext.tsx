@@ -175,3 +175,5 @@ export const useKeepAliveContext = () => {
 
 	return context;
 };
+
+KeepAliveProvider.displayName = "KeepAliveProvider";

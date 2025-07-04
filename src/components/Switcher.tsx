@@ -1,20 +1,42 @@
-import { memo, useRef } from "react";
+import React, { memo, useCallback, useEffect, useRef } from "react";
 import { ActivityProps } from "./Activity";
 
 export const Switcher = memo<ActivityProps>(({ children, mode }) => {
-	const defer = useRef<PromiseWithResolvers<void> | null>(null);
+		// refs
+		const promiseRef = useRef<Promise<void> | null>(null);
+		const resolveRef = useRef<(() => void) | null>(null);
+		// methods
+		const resolvePromise = (ignore?: boolean) => {
+			if (
+				(ignore || mode === "visible") &&
+				typeof resolveRef.current === "function"
+			) {
+				resolveRef.current();
+				resolveRef.current = null;
+				promiseRef.current = null;
+			}
+		};
+		// effect
+		useEffect(() => () => resolvePromise(true), []);
 
-	if (mode === "hidden") {
-		defer.current = Promise.withResolvers();
-		throw defer.current.promise;
-	}
+		if (mode === "hidden") {
+			if (resolveRef.current === null) {
+				promiseRef.current = new Promise<void>(
+					(resolve) => (resolveRef.current = resolve),
+				);
+			}
 
-	if (defer.current) {
-		defer.current.resolve();
-		defer.current = null;
-	}
+			const promise = promiseRef.current!;
+			if ("use" in React && typeof React.use === "function") {
+				(React.use as <T>(primise: Promise<T>) => T)(promise);
+			} else {
+				throw promise;
+			}
+		}
 
-	return children;
+		resolvePromise();
+
+		return children;
 });
 
 Switcher.displayName = "Switcher";
