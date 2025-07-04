@@ -1,6 +1,6 @@
 import { KeepAliveRef } from "@/components/KeepAlive";
 import { useKeepAliveContext } from "../components/KeepAliveContext";
-import { useEffect, useMemo } from "react";
+import { DependencyList, useEffect, useMemo } from "react";
 import { useLocation } from "react-router-dom";
 
 /**
@@ -22,7 +22,10 @@ import { useLocation } from "react-router-dom";
  * });
  * ```
  */
-export const useActiveEffect = (onActivated: React.EffectCallback) => {
+export const useActiveEffect = (
+	onActivated: React.EffectCallback,
+	deps?: DependencyList,
+) => {
 	const location = useLocation();
 	const {
 		activeKey: currentActiveKey,
@@ -36,39 +39,45 @@ export const useActiveEffect = (onActivated: React.EffectCallback) => {
 	);
 
 	// 首次挂载时立即执行（如果当前路由是活跃的）
-	useEffect(() => {
-		let onDeactivated: ReturnType<React.EffectCallback> = undefined;
-		let unregisterActivatedCallback: ReturnType<React.EffectCallback> =
-			undefined;
-		let unregisterDeactivatedCallback: ReturnType<React.EffectCallback> =
-			undefined;
+	useEffect(
+		() => {
+			let onDeactivated: ReturnType<React.EffectCallback> = undefined;
+			let unregisterActivatedCallback: ReturnType<React.EffectCallback> =
+				undefined;
+			let unregisterDeactivatedCallback: ReturnType<React.EffectCallback> =
+				undefined;
 
-		if (activeKey === currentActiveKey) {
-			setTimeout(() => {
-				onDeactivated = onActivated();
-				unregisterActivatedCallback = registerActivatedCallback(
-					activeKey,
-					onActivated,
-				);
-
-				// 如果返回的 onDeactivated 是个函数
-				if (typeof onDeactivated === "function") {
-					unregisterDeactivatedCallback = registerDeactivatedCallback(
+			if (activeKey === currentActiveKey) {
+				setTimeout(() => {
+					onDeactivated = onActivated();
+					unregisterActivatedCallback = registerActivatedCallback(
 						activeKey,
-						onDeactivated,
+						onActivated,
 					);
-				}
-			});
 
-			return () => {
-				if (typeof onDeactivated === "function") {
-					onDeactivated();
-				}
-				unregisterActivatedCallback?.();
-				unregisterDeactivatedCallback?.();
-			};
-		}
-	}, [activeKey, currentActiveKey]);
+					// 如果返回的 onDeactivated 是个函数
+					if (typeof onDeactivated === "function") {
+						unregisterDeactivatedCallback = registerDeactivatedCallback(
+							activeKey,
+							onDeactivated,
+						);
+					}
+				});
+
+				return () => {
+					if (typeof onDeactivated === "function") {
+						onDeactivated();
+					}
+					unregisterActivatedCallback?.();
+					unregisterDeactivatedCallback?.();
+				};
+			}
+		},
+
+		deps
+			? [activeKey, currentActiveKey, ...deps]
+			: [activeKey, currentActiveKey],
+	);
 };
 
 /**
