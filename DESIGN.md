@@ -2,7 +2,7 @@
 
 因为在多 tabs 中的 react-router-dom 会同步渲染变量路径，导致页面渲染性能直线下降，当页面被缓存了 N 个时，时间复杂度由 1 变成 n，给客户端体验带来了很大的性能负担。细节见 [🐛 Bug Report: Route Re-rendering Multiple Times in React Router when opened KeepAlive mode](https://github.com/remix-run/react-router/issues/13832).
 
-而如何中止 react 的渲染，降低渲染的时间复杂度，优化渲染性能，是亟待解决的问题。通过 research 我们发现 React 18 之后的 Concurrent mode 下的 React.Suspense 提供了内置的解决方案。
+而如何中止 react 的渲染，降低渲染的时间复杂度，优化渲染性能，是亟待解决的问题。通过 research 我们发现 React 18 之后的 Concurrent mode 下的 [React.Suspense](https://zh-hans.react.dev/reference/react/Suspense) 提供了内置的解决方案。
 
 基于 Suspense 的实现方案，通过巧妙利用 React 18 的并发特性，实现了高性能的路由级组件缓存，为复杂的多标签页应用提供了优雅的解决方案。
 
