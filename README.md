@@ -1,6 +1,6 @@
 # React KeepAlive
 
-一个强大的 React 路由缓存组件库，专为 React Router v6+ 设计，提供灵活的页面状态保持和生命周期管理。
+一个强大的 React 路由缓存组件库，专为 React Router v6+ 设计，提供灵活的页面状态保持和生命周期管理。了解更多见[设计文档](./DESIGN.md)
 
 ## 🚀 特性
 
