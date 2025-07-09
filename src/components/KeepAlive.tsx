@@ -243,29 +243,19 @@ export const KeepAlive = forwardRef<
 		const now = Date.now();
 		const currentCache = cacheMap.current.get(activeKey);
 
-		/**
-		 * - 如果缓存不存在，或者缓存节点与当前节点不相同，则更新缓存
-		 * - 如果缓存存在，且缓存节点与当前节点相同，则不更新缓存
-		 * - 如果缓存存在，则更新访问时间，并返回 false
-		 */
-		if (!currentCache) {
-			// 只在 children 真正变化时才更新缓存
-			// 有新的节点进来且 children 发生了改变
-			cacheMap.current.set(activeKey, {
-				key: activeKey,
-				node: children,
-				lastAccessTime: now,
-			});
-			// 如果有过时的缓存则清除
-			cleanOldestCache();
-
-			return true;
-		} else {
-			// 非新节点，则更新访问时间
+		if (currentCache && currentCache.node === children) {
 			currentCache.lastAccessTime = now;
-
 			return false;
 		}
+
+		cacheMap.current.set(activeKey, {
+			key: activeKey,
+			node: children,
+			lastAccessTime: now
+		});
+		cleanOldestCache();
+
+		return true;
 	}, [activeKey, children, cleanOldestCache]);
 
 	// 使用 useMemo 优化渲染性能，依赖 refreshCount 状态
