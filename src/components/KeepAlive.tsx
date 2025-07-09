@@ -1,5 +1,4 @@
 import {
-	memo,
 	PropsWithChildren,
 	ReactNode,
 	useEffect,
@@ -12,53 +11,59 @@ import {
 } from "react";
 import { Activity } from "./Activity";
 
+/**
+ * 缓存组件的 props
+ */
 export interface KeepAliveProps {
-		/**
-		 * 当前活跃的 key
-		 */
-		activeKey: string;
-		/**
-		 * 最大缓存数量，超过后会清理最老的缓存项
-		 * @default 10
-		 */
-		maxCacheSize?: number;
-		/**
-		 * 是否在组件卸载时清理所有缓存
-		 * @default true
-		 */
-		cleanOnUnmount?: boolean;
-	}
+	/**
+	 * 当前活跃的 key，用于标识缓存组件的唯一性，当 activeKey 发生变化时，缓存组件会重新渲染
+	 */
+	activeKey: string;
+	/**
+	 * 最大缓存数量，超过后会清理最老的缓存项
+	 * @default 10
+	 */
+	maxCacheSize?: number;
+	/**
+	 * 是否在组件卸载时清理所有缓存
+	 * @default true
+	 */
+	cleanOnUnmount?: boolean;
+}
 
+/**
+ * 缓存组件的 ref 方法
+ */
 export interface KeepAliveRef {
-		/**
-		 * 刷新指定 key 的缓存（保持组件状态）
-		 */
-		refresh: (key?: string) => void;
-		/**
-		 * 清理指定 key 的缓存
-		 */
-		destroy: (key?: string | string[]) => void;
-		/**
-		 * 清理所有除 key 之外的其他缓存
-		 */
-		destroyOther: (key?: string) => void;
-		/**
-		 * 清理所有缓存
-		 */
-		destroyAll: () => void;
-		/**
-		 * 是否已经缓存
-		 */
-		isCached: (key?: string) => boolean;
-		/**
-		 * 获取当前缓存的 keys
-		 */
-		getCacheKeys: () => string[];
-		/**
-		 * 获取缓存数量
-		 */
-		getCacheSize: () => number;
-	}
+	/**
+	 * 刷新指定 key 的缓存（保持组件状态）
+	 */
+	refresh: (key?: string) => void;
+	/**
+	 * 清理指定 key 的缓存
+	 */
+	destroy: (key?: string | string[]) => void;
+	/**
+	 * 清理所有除 key 之外的其他缓存
+	 */
+	destroyOther: (key?: string) => void;
+	/**
+	 * 清理所有缓存
+	 */
+	destroyAll: () => void;
+	/**
+	 * 是否已经缓存
+	 */
+	isCached: (key?: string) => boolean;
+	/**
+	 * 获取当前缓存的 keys
+	 */
+	getCacheKeys: () => string[];
+	/**
+	 * 获取缓存数量
+	 */
+	getCacheSize: () => number;
+}
 
 /**
  * 缓存节点
@@ -238,7 +243,12 @@ export const KeepAlive = forwardRef<
 		const now = Date.now();
 		const currentCache = cacheMap.current.get(activeKey);
 
-		if (!currentCache || currentCache.node !== children) {
+		/**
+		 * - 如果缓存不存在，或者缓存节点与当前节点不相同，则更新缓存
+		 * - 如果缓存存在，且缓存节点与当前节点相同，则不更新缓存
+		 * - 如果缓存存在，则更新访问时间，并返回 false
+		 */
+		if (!currentCache) {
 			// 只在 children 真正变化时才更新缓存
 			// 有新的节点进来且 children 发生了改变
 			cacheMap.current.set(activeKey, {
@@ -246,7 +256,6 @@ export const KeepAlive = forwardRef<
 				node: children,
 				lastAccessTime: now,
 			});
-
 			// 如果有过时的缓存则清除
 			cleanOldestCache();
 
