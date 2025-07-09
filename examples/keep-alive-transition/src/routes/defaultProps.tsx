@@ -32,23 +32,23 @@ export default {
 				routes: [
 					{
 						name: "Blogs 1",
-						path: "/blogs/1",
+						path: "/blogs/REV1914598191328862208?qualityType=AUDIO&backType=review-record",
 					},
 					{
 						name: "Blogs 2",
-						path: "/blogs/2",
+						path: "/blogs/REV1914598191328862209?qualityType=AUDIO&backType=review-record",
 					},
 					{
 						name: "Blogs 3",
-						path: "/blogs/3",
+						path: "/blogs/REV1914598191328862210?qualityType=AUDIO&backType=review-record",
 					},
 					{
 						name: "Blogs 4",
-						path: "/blogs/4",
+						path: "/blogs/REV1914598191328862211?qualityType=AUDIO&backType=review-record",
 					},
 					{
 						name: "Blogs 5",
-						path: "/blogs/5",
+						path: "/blogs/REV1914598191328862212?qualityType=AUDIO&backType=review-record",
 					},
 				],
 			},

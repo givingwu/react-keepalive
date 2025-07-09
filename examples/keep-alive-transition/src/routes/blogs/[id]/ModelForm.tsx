@@ -53,7 +53,6 @@ export const ModelForm = <
 
 	return (
 		<ProForm<T>
-			formRef={formRef}
 			style={{ maxWidth: 600, margin: "0 auto" }}
 			readonly={readonly}
 			requiredMark={!readonly}
