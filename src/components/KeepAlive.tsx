@@ -78,6 +78,18 @@ interface CacheItem {
 }
 
 /**
+ * 空闲时执行任务
+ * @param task 任务
+ */
+export const idleTask = (task: () => void) => {
+	if ("requestIdleCallback" in window) {
+		requestIdleCallback(task);
+	} else {
+		setTimeout(task, 0);
+	}
+};
+
+/**
  * KeepAlive 缓存组件
  */
 export const KeepAlive = forwardRef<
@@ -251,12 +263,13 @@ export const KeepAlive = forwardRef<
 		cacheMap.current.set(activeKey, {
 			key: activeKey,
 			node: children,
-			lastAccessTime: now
+			lastAccessTime: now,
 		});
-		cleanOldestCache();
+
+		idleTask(cleanOldestCache);
 
 		return true;
-	}, [activeKey, children, cleanOldestCache]);
+	}, [activeKey, cleanOldestCache]);
 
 	// 使用 useMemo 优化渲染性能，依赖 refreshCount 状态
 	const cachedElements = useMemo(() => {
