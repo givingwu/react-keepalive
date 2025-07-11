@@ -74,7 +74,7 @@ export const useActiveEffect = (
 			}
 		},
 
-		deps
+		deps && deps.length > 0
 			? [activeKey, currentActiveKey, ...deps]
 			: [activeKey, currentActiveKey],
 	);
