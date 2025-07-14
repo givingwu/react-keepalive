@@ -178,7 +178,6 @@ export const KeepAlive = memo(
 			const [refreshCount, setRefreshCount] = useState<Map<string, number>>(
 				new Map(),
 			);
-
 			/**
 			 * 添加缓存项
 			 */
@@ -211,7 +210,6 @@ export const KeepAlive = memo(
 					return newMap;
 				});
 			}, []);
-
 			/**
 			 * 清理最老的缓存项（基于 lastAccessTime）
 			 */
@@ -333,7 +331,7 @@ export const KeepAlive = memo(
 			}, [cleanOnUnmount, destroyAll]);
 
 			// 监听 activeKey 变化，当 activeKey 发生变化且未在缓存中则执行 addCacheItem
-			const cachedUpdated = useMemo(() => {
+			useEffect(() => {
 				if (isCached(activeKey)) {
 					const currentCache = cacheMap.current.get(activeKey);
 
@@ -346,16 +344,14 @@ export const KeepAlive = memo(
 						}
 					}
 
-					return false;
+					return;
+				} else {
+					// 添加缓存项（内部会自动清理）
+					addCacheItem(activeKey, children);
+					// 添加成功后清理最老的缓存项
+					idleTask(cleanOldestCache);
 				}
-
-				// 添加缓存项
-				addCacheItem(activeKey, children);
-				// 清理最老的缓存项
-				idleTask(cleanOldestCache);
-
-				return true;
-			}, [activeKey, children]);
+			}, [activeKey, children, isCached, addCacheItem]);
 
 			// 使用 useMemo 优化渲染性能，依赖 refreshCount 状态
 			const cachedElements = useMemo(() => {
@@ -374,7 +370,7 @@ export const KeepAlive = memo(
 						</Activity>
 					);
 				});
-			}, [activeKey, refreshCount, cachedUpdated]);
+			}, [activeKey, refreshCount]);
 
 			return cachedElements;
 		},
