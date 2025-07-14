@@ -1,8 +1,8 @@
 import { render, screen, act } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { useEffect } from "react";
-import { KeepAliveProvider, useKeepAliveContext } from "../KeepAliveContext";
-import { KeepAliveRef } from "../KeepAlive";
+import { KeepAliveProvider, useKeepAliveContext } from "../../src/components/KeepAliveContext";
+import { KeepAliveRef } from "../../src/components/KeepAlive";
 
 // 创建一个测试组件来使用 context
 const TestConsumer = ({

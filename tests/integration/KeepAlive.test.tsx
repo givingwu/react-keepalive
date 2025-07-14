@@ -1,6 +1,6 @@
 import { render, screen, act } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
-import { KeepAlive, KeepAliveRef } from '../KeepAlive'
+import { KeepAlive, KeepAliveRef } from '../../src/components/KeepAlive'
 import { useRef } from 'react'
 
 // 创建一个测试组件

@@ -18,7 +18,8 @@
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:run": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "prepare": "simple-git-hooks"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.0.4",
@@ -34,6 +35,8 @@
     "@vitest/ui": "^3.2.4",
     "happy-dom": "^18.0.1",
     "jsdom": "^26.1.0",
+    "react-router-dom": "^7.6.3",
+    "simple-git-hooks": "^2.13.0",
     "typescript": "^5.8.3",
     "vitest": "^3.2.4"
   },
@@ -45,5 +48,8 @@
   "dependencies": {
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
+  },
+  "simple-git-hooks": {
+    "pre-push": "pnpm test:run"
   }
 }
