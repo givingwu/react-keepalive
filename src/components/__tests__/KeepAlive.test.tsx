@@ -86,33 +86,35 @@ describe('KeepAlive', () => {
 
   it('should handle idle task scheduling', () => {
     const mockTask = vi.fn()
-    
+
     // 测试 requestIdleCallback 不存在的情况
     const originalRequestIdleCallback = window.requestIdleCallback
     delete (window as any).requestIdleCallback
-    
+
     // 这里我们导入 idleTask 函数进行测试
     // 由于 idleTask 是从 KeepAlive 导出的，我们需要模拟它的行为
     vi.useFakeTimers()
-    
+
     // 模拟 setTimeout 的行为
     setTimeout(mockTask, 0)
-    
+
     act(() => {
       vi.runAllTimers()
     })
-    
+
     expect(mockTask).toHaveBeenCalled()
-    
+
     // 恢复原始的 requestIdleCallback
     if (originalRequestIdleCallback) {
       window.requestIdleCallback = originalRequestIdleCallback
     }
-    
+
     vi.useRealTimers()
   })
 
   it('should update lastAccessTime when switching keys', () => {
+    vi.useFakeTimers();
+
     const TestWrapper = ({ activeKey }: { activeKey: string }) => (
       <KeepAlive activeKey={activeKey}>
         <TestComponent text={`Content for ${activeKey}`} />
@@ -120,18 +122,20 @@ describe('KeepAlive', () => {
     )
 
     const { rerender } = render(<TestWrapper activeKey="key1" />)
-    
+
     // 等待一小段时间
     act(() => {
       vi.advanceTimersByTime(100)
     })
-    
+
     // 切换到另一个 key
     rerender(<TestWrapper activeKey="key2" />)
-    
+
     // 再切回第一个 key
     rerender(<TestWrapper activeKey="key1" />)
-    
+
     expect(screen.getByText('Content for key1')).toBeInTheDocument()
+
+    vi.useRealTimers();
   })
 }) 
