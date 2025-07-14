@@ -1,12 +1,17 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { blogs } from "../data";
 import { memo } from "react";
 import { PageContainer, ProCard } from "@ant-design/pro-components";
 import ModelForm from "./ModelForm";
 
 export default memo(function BlogDetailPage() {
+	const [searchParams] = useSearchParams();
 	const { id } = useParams();
-	console.log('BlogDetailPage render : ', id);
+	const qualityType = searchParams.get("qualityType");
+	const backType = searchParams.get("backType");
+
+	console.log("BlogDetailPage render params: ", id);
+	console.log("BlogDetailPage render searchParams: ", qualityType, backType);
 
 	return (
 		<PageContainer title="BlogDetailPage" subTitle="Welcome to BlogDetailPage">
@@ -17,7 +22,7 @@ export default memo(function BlogDetailPage() {
 				</Link>
 			</div>
 			<div>
-				<p>{blogs.find((blog) => blog.id === Number(id))?.content}</p>
+				<p>{blogs.find((blog) => blog.id === id)?.content}</p>
 			</div>
 
 			<div className="flex gap-2">

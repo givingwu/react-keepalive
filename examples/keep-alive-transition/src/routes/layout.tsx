@@ -11,11 +11,18 @@ import { Link } from "react-router-dom";
 import Tabs from "@/components/Tabs";
 import { TabsKeepAliveProvider } from "@/components/Tabs/Context";
 import { KeepAliveOutlet, type KeepAliveRef } from "@feoe/react-keepalive";
+import { useWhyDidYouUpdate } from "ahooks";
 
 export default memo(function RootLayout() {
 	console.log("into RootLayout render");
 	const [pathname, setPathname] = useState("/");
 	const aliveRef = useRef<KeepAliveRef>(undefined);
+
+	useWhyDidYouUpdate("RootLayout", {
+		pathname,
+		setPathname,
+		aliveRef,
+	});
 
 	return (
 		<ProLayout
@@ -70,8 +77,8 @@ export default memo(function RootLayout() {
 			<PerformanceMonitoringLayout>
 				<TabsKeepAliveProvider keepAliveRef={aliveRef}>
 					<Tabs />
+					<KeepAliveOutlet keepAliveRef={aliveRef} maxCacheSize={5} />
 				</TabsKeepAliveProvider>
-				<KeepAliveOutlet keepAliveRef={aliveRef} maxCacheSize={5} />
 			</PerformanceMonitoringLayout>
 		</ProLayout>
 	);

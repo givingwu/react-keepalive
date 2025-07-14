@@ -150,13 +150,18 @@ export const TabsKeepAliveProvider = memo(function TabsKeepAliveProvider({
 
 			setTabs((prev) => {
 				const newTabs = prev.filter((item) => item.key !== targetKey);
+
+				if (newTabs.length > 0) {
+					navigate(newTabs[newTabs.length - 1].key);
+				}
+
 				return newTabs;
 			});
 
 			// 同时从 KeepAlive 中销毁
 			keepAliveRef?.current?.destroy(targetKey);
 		},
-		[activeKey],
+		[activeKey, keepAliveRef, navigate],
 	);
 
 	// refreshTab - 刷新标签
