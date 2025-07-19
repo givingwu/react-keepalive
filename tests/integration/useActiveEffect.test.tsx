@@ -132,16 +132,19 @@ describe("useActiveEffect", () => {
 		expect(activatedSpy).toHaveBeenCalledTimes(1);
 
 		// 失活
+		rerender(<TestWrapper activeKey="/other" onActivated={activatedSpy} />);
+
+		// 失活
 		act(() => {
-			rerender(<TestWrapper activeKey="/other" onActivated={activatedSpy} />);
 			vi.runAllTimers();
 		});
 
 		expect(cleanupSpy).toHaveBeenCalledTimes(1);
 
+    rerender(<TestWrapper activeKey="/test" onActivated={activatedSpy} />);
+
 		// 重新激活
 		act(() => {
-			rerender(<TestWrapper activeKey="/test" onActivated={activatedSpy} />);
 			vi.runAllTimers();
 		});
 
