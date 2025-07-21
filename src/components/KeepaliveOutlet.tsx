@@ -1,0 +1,42 @@
+import { KeepAlive, KeepAliveProps, KeepAliveRef } from "./KeepAlive";
+import { KeepAliveProvider } from "./KeepAliveContext";
+import { memo, useMemo, useRef } from "react";
+import { useLocation, useOutlet } from "react-router-dom";
+
+export interface KeepAliveOutletProps extends Partial<KeepAliveProps> {
+	keepAliveRef?: React.RefObject<KeepAliveRef | undefined>;
+}
+
+/**
+ * KeepAliveOutlet - KeepAlive 的 react-router-dom 实现
+ * - keepAliveRef 可以通过外部传递，否则会在 KeepAliveOutlet 内部初始化一个
+ * - keepAliveRef 外部传递的场景取决于是否会在 KeepAliveOutlet 外部的上下文中使用，比如外部的 Tabs
+ * - keepAliveRef 未通过外部传递的场景则只能在 KeepAliveProvider 包裹的内部组件中使用
+ */
+export const KeepAliveOutlet = memo(function KeepAliveOutlet({
+	keepAliveRef,
+	activeKey,
+	...props
+}: KeepAliveOutletProps) {
+	const outlet = useOutlet();
+	const location = useLocation();
+	const aliveRef = useRef<KeepAliveRef>();
+
+	const finalAliveRef = useMemo(() => {
+		return keepAliveRef || aliveRef;
+	}, [keepAliveRef]) as React.RefObject<KeepAliveRef>;
+	const finalActiveKey = useMemo(
+		() => activeKey || location.pathname + location.search,
+		[activeKey, location.pathname, location.search],
+	);
+
+	return (
+		<KeepAliveProvider keepAliveRef={finalAliveRef} activeKey={finalActiveKey}>
+			<KeepAlive ref={finalAliveRef} activeKey={finalActiveKey} {...props}>
+				{outlet}
+			</KeepAlive>
+		</KeepAliveProvider>
+	);
+});
+
+KeepAliveOutlet.displayName = "KeepAliveOutlet";

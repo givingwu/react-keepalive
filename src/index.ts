@@ -1,18 +1,17 @@
-import KeepAlive, { RENDERING_STATE, KeepAliveProps, KeepAliveRef, useKeepAliveRef } from "./components/KeepAlive";
-import useEffectOnActive from "./hooks/useEffectOnActive";
-import useKeepAliveContext from "./hooks/useKeepAliveContext";
-import useLayoutEffectOnActive from "./hooks/useLayoutEffectOnActive";
-import KeepAliveRouteOutlet from "./components/KeepAliveRouteOutlet";
+// 核心组件
+export { KeepAlive } from "./components/KeepAlive";
+export type { KeepAliveProps, KeepAliveRef } from "./components/KeepAlive";
 
+// 路由组件
+export { KeepAliveOutlet } from "./components/KeepAliveOutlet";
+export type { KeepAliveOutletProps } from "./components/KeepAliveOutlet";
+
+// 上下文组件 Hook
 export {
-    RENDERING_STATE,
-    KeepAlive as default,
-    KeepAlive,
-    useKeepAliveRef,
-    useEffectOnActive,
-    useLayoutEffectOnActive,
-    useKeepAliveContext,
-    KeepAliveRouteOutlet,
-};
+	KeepAliveProvider,
+	useKeepAliveContext,
+} from "./components/KeepAliveContext";
+export type { IKeepAliveContext } from "./components/KeepAliveContext";
 
-export type { KeepAliveRef, KeepAliveProps };
+// Hooks
+export { useActiveEffect, useKeepAliveRef } from "./hooks";
