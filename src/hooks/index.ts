@@ -1,12 +1,8 @@
-import type { EffectCallback } from "react";
-import {
-  type DependencyList,
-  useEffect,
-  useMemo,
-} from "react";
-import { useLocation } from "react-router-dom";
-import type { KeepAliveRef } from "../components/KeepAlive";
-import { useKeepAliveContext } from "../components/KeepAliveContext";
+import type { EffectCallback } from 'react';
+import { type DependencyList, useEffect, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
+import type { KeepAliveRef } from '../components/KeepAlive';
+import { useKeepAliveContext } from '../components/KeepAliveContext';
 
 export const useKeepAliveEffect = (
   effect: EffectCallback,
@@ -24,6 +20,7 @@ export const useKeepAliveEffect = (
     [location.pathname, location.search],
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: <registerActivatedCallback & registerDeactivatedCallback were cached callbacks guaranteed to be stable>
   useEffect(() => {
     let cleanup: ReturnType<EffectCallback>;
     let unregisterActivated: (() => void) | undefined;
@@ -34,7 +31,7 @@ export const useKeepAliveEffect = (
     };
 
     const runCleanup = () => {
-      if (typeof cleanup === "function") {
+      if (typeof cleanup === 'function') {
         cleanup();
       }
       cleanup = undefined;
@@ -45,7 +42,10 @@ export const useKeepAliveEffect = (
         runCleanup();
         runEffect();
       });
-      unregisterDeactivated = registerDeactivatedCallback(activeKey, runCleanup);
+      unregisterDeactivated = registerDeactivatedCallback(
+        activeKey,
+        runCleanup,
+      );
 
       const timer = setTimeout(() => {
         runEffect();
@@ -70,11 +70,7 @@ export const useKeepAliveEffect = (
       unregisterDeactivated?.();
       runCleanup();
     };
-  },
-    deps && deps.length > 0
-      ? [activeKey, currentActiveKey, ...deps]
-      : [activeKey, currentActiveKey],
-  );
+  }, [activeKey, currentActiveKey, ...(deps ?? [])]);
 };
 
 export const useActiveEffect = (

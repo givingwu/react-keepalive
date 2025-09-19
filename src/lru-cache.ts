@@ -25,7 +25,7 @@ export class LRUCache<K, V> {
       return undefined;
     }
 
-    const value = this.store.get(key)!;
+    const value = this.store.get(key) as V;
     // Move to the end to mark as most recently used.
     this.store.delete(key);
     this.store.set(key, value);

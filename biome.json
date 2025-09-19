@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/1.8.3/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.2.4/schema.json",
   "vcs": {
     "enabled": true,
     "defaultBranch": "main",
@@ -24,18 +24,17 @@
       "recommended": true
     }
   },
-  "organizeImports": {
-    "enabled": true
-  },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "files": {
     "ignoreUnknown": true,
-    "ignore": [
-      ".vscode/**/*",
-      "node_modules/**/*",
-      "dist/**/*",
-      "@mf-types/**/*",
-      "src/routes-type.ts",
-      "src/routes.tsx"
+    "includes": [
+      "**",
+      "!**/.vscode/**/*",
+      "!**/node_modules/**/*",
+      "!**/dist/**/*",
+      "!**/@mf-types/**/*",
+      "!**/src/routes-type.ts",
+      "!**/src/routes.tsx"
     ]
   }
 }

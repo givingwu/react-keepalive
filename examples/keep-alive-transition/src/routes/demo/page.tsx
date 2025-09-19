@@ -1,8 +1,8 @@
+import { PageContainer, ProCard, ProTable } from '@ant-design/pro-components';
+import { Button } from 'antd';
 import { memo, useState } from 'react';
 import reactLogo from '@/assets/react.svg';
 import viteLogo from '/vite.svg';
-import { PageContainer, ProCard, ProTable } from '@ant-design/pro-components';
-import { Button } from 'antd';
 
 export default memo(function DemoPage() {
   console.log('DemoPage render');

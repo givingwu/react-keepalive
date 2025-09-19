@@ -1,10 +1,10 @@
-import { memo, useMemo, useRef } from "react";
-import { useLocation, useOutlet } from "react-router-dom";
-import { KeepAlive, type KeepAliveProps, type KeepAliveRef } from "./KeepAlive";
-import { KeepAliveProvider } from "./KeepAliveContext";
+import { memo, useMemo, useRef } from 'react';
+import { useLocation, useOutlet } from 'react-router-dom';
+import { KeepAlive, type KeepAliveProps, type KeepAliveRef } from './KeepAlive';
+import { KeepAliveProvider } from './KeepAliveContext';
 
 export interface KeepAliveOutletProps extends Partial<KeepAliveProps> {
-	keepAliveRef?: React.RefObject<KeepAliveRef | undefined>;
+  keepAliveRef?: React.RefObject<KeepAliveRef | undefined>;
 }
 
 /**
@@ -14,29 +14,29 @@ export interface KeepAliveOutletProps extends Partial<KeepAliveProps> {
  * - keepAliveRef 未通过外部传递的场景则只能在 KeepAliveProvider 包裹的内部组件中使用
  */
 export const KeepAliveOutlet = memo(function KeepAliveOutlet({
-	keepAliveRef,
-	activeKey,
-	...props
+  keepAliveRef,
+  activeKey,
+  ...props
 }: KeepAliveOutletProps) {
-	const outlet = useOutlet();
-	const location = useLocation();
-	const aliveRef = useRef<KeepAliveRef>();
+  const outlet = useOutlet();
+  const location = useLocation();
+  const aliveRef = useRef<KeepAliveRef>();
 
-	const finalAliveRef = useMemo(() => {
-		return keepAliveRef || aliveRef;
-	}, [keepAliveRef]) as React.RefObject<KeepAliveRef>;
-	const finalActiveKey = useMemo(
-		() => activeKey || location.pathname + location.search,
-		[activeKey, location.pathname, location.search],
-	);
+  const finalAliveRef = useMemo(() => {
+    return keepAliveRef || aliveRef;
+  }, [keepAliveRef]) as React.RefObject<KeepAliveRef>;
+  const finalActiveKey = useMemo(
+    () => activeKey || location.pathname + location.search,
+    [activeKey, location.pathname, location.search],
+  );
 
-	return (
-		<KeepAliveProvider keepAliveRef={finalAliveRef} activeKey={finalActiveKey}>
-			<KeepAlive ref={finalAliveRef} activeKey={finalActiveKey} {...props}>
-				{outlet}
-			</KeepAlive>
-		</KeepAliveProvider>
-	);
+  return (
+    <KeepAliveProvider keepAliveRef={finalAliveRef} activeKey={finalActiveKey}>
+      <KeepAlive ref={finalAliveRef} activeKey={finalActiveKey} {...props}>
+        {outlet}
+      </KeepAlive>
+    </KeepAliveProvider>
+  );
 });
 
-KeepAliveOutlet.displayName = "KeepAliveOutlet";
+KeepAliveOutlet.displayName = 'KeepAliveOutlet';
