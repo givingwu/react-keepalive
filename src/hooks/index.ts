@@ -41,13 +41,14 @@ export const useKeepAliveEffect = (
     };
 
     if (activeKey === currentActiveKey) {
+      unregisterActivated = registerActivatedCallback(activeKey, () => {
+        runCleanup();
+        runEffect();
+      });
+      unregisterDeactivated = registerDeactivatedCallback(activeKey, runCleanup);
+
       const timer = setTimeout(() => {
         runEffect();
-        unregisterActivated = registerActivatedCallback(activeKey, () => {
-          runCleanup();
-          runEffect();
-        });
-        unregisterDeactivated = registerDeactivatedCallback(activeKey, runCleanup);
       });
 
       return () => {

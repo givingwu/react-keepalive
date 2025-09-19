@@ -174,6 +174,8 @@ export const KeepAliveProvider = memo(function KeepAliveProvider({
 	);
 });
 
+KeepAliveProvider.displayName = "KeepAliveProvider";
+
 /**
  * 获取 KeepAliveContext 上下文
  * @returns KeepAliveContext
@@ -189,5 +191,3 @@ export const useKeepAliveContext = () => {
 
 	return context;
 };
-
-KeepAliveProvider.displayName = "KeepAliveProvider";

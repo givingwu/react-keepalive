@@ -80,10 +80,24 @@ export class LRUCache<K, V> {
   }
 
   /**
+   * Iterator over keys ordered from LRU -> MRU.
+   */
+  keysIterable(): IterableIterator<K> {
+    return this.store.keys();
+  }
+
+  /**
    * All values ordered from LRU -> MRU.
    */
   values(): V[] {
     return Array.from(this.store.values());
+  }
+
+  /**
+   * Iterator over entries ordered from LRU -> MRU.
+   */
+  entries(): IterableIterator<[K, V]> {
+    return this.store.entries();
   }
 
   /**
@@ -103,24 +117,30 @@ export class LRUCache<K, V> {
   /**
    * Updates the cache capacity and evicts items if we already exceed it.
    */
-  setCapacity(next: number): void {
+  setCapacity(next: number): boolean {
     if (next <= 0) {
       throw new Error('LRUCache capacity must be greater than 0');
     }
 
     this.capacity = next;
-    this.trim();
+    return this.trim();
   }
 
-  private trim(): void {
-    while (this.store.size > this.capacity) {
-      const iterator = this.store.keys().next();
+  private trim(): boolean {
+    let trimmed = false;
+    const iterator = this.store.keys();
 
-      if (iterator.done) {
+    while (this.store.size > this.capacity) {
+      const { done, value } = iterator.next();
+
+      if (done) {
         break;
       }
 
-      this.store.delete(iterator.value);
+      this.store.delete(value);
+      trimmed = true;
     }
+
+    return trimmed;
   }
 }

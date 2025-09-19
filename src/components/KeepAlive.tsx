@@ -8,8 +8,8 @@ import {
 	useEffect,
 	useImperativeHandle,
 	useMemo,
+	useReducer,
 	useRef,
-	useState,
 } from "react";
 import { LRUCache } from "../lru-cache";
 
@@ -85,119 +85,97 @@ export const KeepAlive = memo(
 			ref,
 		) => {
 			const cacheRef = useRef(new LRUCache<string, CacheEntry>(maxCacheSize));
-			const [cacheKeys, setCacheKeys] = useState<string[]>(
-				cacheRef.current.keys(),
-			);
+			const [revision, bumpRevision] = useReducer((count) => count + 1, 0);
 
-			const syncRenderedCacheKeys = useCallback(() => {
-				setCacheKeys((prev) => {
-					const next = cacheRef.current.keys();
+			const cache = cacheRef.current;
+			const cachedEntry = cache.peek(activeKey);
 
-					if (
-						prev.length === next.length &&
-						prev.every((key, idx) => key === next[idx])
-					) {
-						return prev;
-					}
-
-					return next;
-				});
-			}, []);
+			if (!cachedEntry) {
+				cache.set(activeKey, { key: activeKey, node: children });
+			} else if (cachedEntry.node !== children) {
+				cache.set(activeKey, { key: activeKey, node: children });
+			} else {
+				cache.get(activeKey);
+			}
 
 			useEffect(() => {
-				cacheRef.current.setCapacity(maxCacheSize);
-				syncRenderedCacheKeys();
-			}, [maxCacheSize, syncRenderedCacheKeys]);
-
-			useEffect(() => {
-				const cache = cacheRef.current;
-				const existing = cache.peek(activeKey);
-
-				if (existing) {
-					if (existing.node !== children) {
-						cache.set(activeKey, { key: activeKey, node: children });
-					} else {
-						cache.get(activeKey);
-					}
-				} else {
-					cache.set(activeKey, { key: activeKey, node: children });
+				if (cacheRef.current.setCapacity(maxCacheSize)) {
+					bumpRevision();
 				}
-
-				syncRenderedCacheKeys();
-			}, [activeKey, children, syncRenderedCacheKeys]);
+			}, [maxCacheSize, bumpRevision]);
 
 			useEffect(() => {
 				return () => {
 					if (cleanOnUnmount) {
 						cacheRef.current.clear();
-						syncRenderedCacheKeys();
 					}
 				};
-			}, [cleanOnUnmount, syncRenderedCacheKeys]);
+			}, [cleanOnUnmount]);
 
 			const refresh = useCallback(
 				(key?: string) => {
 					const target = key ?? activeKey;
-					const cache = cacheRef.current;
-					const entry = cache.peek(target);
 
-					if (!entry) return;
-
-					cache.delete(target);
-					cache.set(target, entry);
-					syncRenderedCacheKeys();
+					if (cacheRef.current.get(target)) {
+						bumpRevision();
+					}
 				},
-				[activeKey, syncRenderedCacheKeys],
+				[activeKey, bumpRevision],
 			);
 
 			const destroy = useCallback(
 				(key?: string | string[]) => {
-					const cache = cacheRef.current;
+					const cacheInstance = cacheRef.current;
 
 					if (typeof key === "undefined") {
-						if (cache.delete(activeKey)) {
-							syncRenderedCacheKeys();
+						if (cacheInstance.delete(activeKey)) {
+							bumpRevision();
 						}
 
 						return;
 					}
 
-					const keys = Array.isArray(key) ? key : [key];
+					const targets = Array.isArray(key) ? key : [key];
 					let touched = false;
-					keys.forEach((item) => {
-						touched = cache.delete(item) || touched;
+
+					targets.forEach((item) => {
+						touched = cacheInstance.delete(item) || touched;
 					});
+
 					if (touched) {
-						syncRenderedCacheKeys();
+						bumpRevision();
 					}
 				},
-				[activeKey, syncRenderedCacheKeys],
+				[activeKey, bumpRevision],
 			);
 
 			const destroyOther = useCallback(
 				(key?: string) => {
-					const cache = cacheRef.current;
+					const cacheInstance = cacheRef.current;
 					const target = key ?? activeKey;
-					const keys = cache.keys();
-
 					let touched = false;
-					keys.forEach((item) => {
-						if (item !== target) {
-							touched = cache.delete(item) || touched;
+
+					Array.from(cacheInstance.keysIterable()).forEach((existingKey) => {
+						if (existingKey !== target) {
+							cacheInstance.delete(existingKey);
+							touched = true;
 						}
 					});
 
 					if (touched) {
-						syncRenderedCacheKeys();
+						bumpRevision();
 					}
 				},
-				[activeKey, syncRenderedCacheKeys],
+				[activeKey, bumpRevision],
 			);
 
 			const destroyAll = useCallback(() => {
-				cacheRef.current.clear();
-				syncRenderedCacheKeys();
-			}, [syncRenderedCacheKeys]);
+				const cacheInstance = cacheRef.current;
+				if (cacheInstance.size() > 0) {
+					cacheInstance.clear();
+					bumpRevision();
+				}
+			}, [bumpRevision]);
 
 			const isCached = useCallback(
 				(key?: string) => {
@@ -233,23 +211,25 @@ export const KeepAlive = memo(
 			);
 
 			const rendered = useMemo(() => {
-				return cacheKeys.map((key) => {
-					const entry = cacheRef.current.peek(key);
-					if (!entry) return null;
+				const nodes: ReactNode[] = [];
+				const entries = Array.from(cacheRef.current.entries());
 
+				for (const [key, entry] of entries) {
 					const isActive = key === activeKey;
 
-					return (
+					nodes.push(
 						<Suspense key={key} fallback={null}>
 							{isActive ? (
 								entry.node
 							) : (
 								<SuspenseOffscreen>{entry.node}</SuspenseOffscreen>
 							)}
-						</Suspense>
+						</Suspense>,
 					);
-				});
-			}, [activeKey, cacheKeys]);
+				}
+
+				return nodes;
+			}, [activeKey, revision]);
 
 			return <>{rendered}</>;
 		},
