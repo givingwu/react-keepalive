@@ -1,7 +1,7 @@
-import { render, screen, act } from "@testing-library/react";
-import { describe, it, expect, vi } from "vitest";
-import { KeepAlive, KeepAliveRef } from "../../src/components/KeepAlive";
+import { act, render, screen } from "@testing-library/react";
 import { useRef } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { KeepAlive, type KeepAliveRef } from "../../src/components/KeepAlive";
 
 // 创建一个测试组件
 const TestComponent = ({ text }: { text: string }) => <div>{text}</div>;

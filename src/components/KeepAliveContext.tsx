@@ -1,41 +1,39 @@
-import React, {
+import type React from "react";
+import {
 	createContext,
-	useRef,
+	memo,
+	type RefObject,
 	useCallback,
+	useContext,
 	useEffect,
 	useMemo,
-	memo,
-	useContext,
-	RefObject,
+	useRef,
 } from "react";
-import { KeepAliveRef } from "./KeepAlive";
+import type { KeepAliveRef } from "./KeepAlive";
 
 export interface IKeepAliveContext {
-		activeKey: string;
-		keepAliveRef: RefObject<KeepAliveRef>;
-		// 注册/注销回调函数
-		registerActivatedCallback: (
-			key: string,
-			callback: () => void,
-		) => () => void;
-		registerDeactivatedCallback: (
-			key: string,
-			callback: () => void,
-		) => () => void;
-		// 触发回调函数
-		triggerActivatedCallbacks: (key: string) => void;
-		triggerDeactivatedCallbacks: (key: string) => void;
-	}
+	activeKey: string;
+	keepAliveRef: RefObject<KeepAliveRef>;
+	// 注册/注销回调函数
+	registerActivatedCallback: (key: string, callback: () => void) => () => void;
+	registerDeactivatedCallback: (
+		key: string,
+		callback: () => void,
+	) => () => void;
+	// 触发回调函数
+	triggerActivatedCallbacks: (key: string) => void;
+	triggerDeactivatedCallbacks: (key: string) => void;
+}
 
 export const KeepAliveContext = createContext<IKeepAliveContext | undefined>(
 	undefined,
 );
 
 export interface KeepAliveProviderProps {
-		children: React.ReactNode;
-		activeKey: string;
-		keepAliveRef: RefObject<KeepAliveRef>;
-	}
+	children: React.ReactNode;
+	activeKey: string;
+	keepAliveRef: RefObject<KeepAliveRef>;
+}
 
 export const KeepAliveProvider = memo(function KeepAliveProvider({
 	children,
@@ -127,20 +125,29 @@ export const KeepAliveProvider = memo(function KeepAliveProvider({
 
 	// 监听 activeKey 变化，触发相应的回调
 	useEffect(() => {
+		let activationTimer: ReturnType<typeof setTimeout> | undefined;
+
 		if (prevActiveKey.current !== activeKey) {
 			// 触发前一个路由的失活回调
 			if (prevActiveKey.current) {
 				triggerDeactivatedCallbacks(prevActiveKey.current);
 			}
 
-			setTimeout(() => {
+			activationTimer = setTimeout(() => {
 				// 触发当前路由的激活回调
 				triggerActivatedCallbacks(activeKey);
 				// 更新前一个路由的 activeKey
 				prevActiveKey.current = activeKey;
 			});
 		}
-	}, [activeKey]);
+
+		return () => {
+			if (activationTimer !== undefined) {
+				clearTimeout(activationTimer);
+				activationTimer = undefined;
+			}
+		};
+	}, [activeKey, triggerActivatedCallbacks, triggerDeactivatedCallbacks]);
 
 	const contextValue: IKeepAliveContext = useMemo(() => {
 		return {
@@ -151,7 +158,14 @@ export const KeepAliveProvider = memo(function KeepAliveProvider({
 			triggerActivatedCallbacks,
 			triggerDeactivatedCallbacks,
 		};
-	}, [activeKey]);
+	}, [
+		activeKey,
+		keepAliveRef,
+		registerActivatedCallback,
+		registerDeactivatedCallback,
+		triggerActivatedCallbacks,
+		triggerDeactivatedCallbacks,
+	]);
 
 	return (
 		<KeepAliveContext.Provider value={contextValue}>

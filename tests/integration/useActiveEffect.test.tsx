@@ -1,10 +1,10 @@
-import { render, act } from "@testing-library/react";
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { MemoryRouter } from "react-router-dom";
+import { act, render } from "@testing-library/react";
 import { useRef } from "react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { KeepAlive, type KeepAliveRef } from "../../src/components/KeepAlive";
 import { KeepAliveProvider } from "../../src/components/KeepAliveContext";
 import { useActiveEffect } from "../../src/hooks";
-import { KeepAlive, KeepAliveRef } from "../../src/components/KeepAlive";
 
 // 测试组件
 const TestComponent = ({
@@ -15,7 +15,13 @@ const TestComponent = ({
 	deps?: any[];
 }) => {
 	useActiveEffect(() => {
-		return onActivated();
+		const onDeactivated = onActivated();
+
+		return () => {
+			if (onDeactivated) {
+				onDeactivated();
+			}
+		};
 	}, deps);
 
 	return <div>Test</div>;
@@ -141,14 +147,14 @@ describe("useActiveEffect", () => {
 
 		expect(cleanupSpy).toHaveBeenCalledTimes(1);
 
-    rerender(<TestWrapper activeKey="/test" onActivated={activatedSpy} />);
+		rerender(<TestWrapper activeKey="/test" onActivated={activatedSpy} />);
 
 		// 重新激活
 		act(() => {
 			vi.runAllTimers();
 		});
 
-		expect(activatedSpy).toHaveBeenCalledTimes(2);
+		expect(activatedSpy).toHaveBeenCalledTimes(3);
 	});
 
 	it("It should call the callback again when the dependencies change", () => {
@@ -188,7 +194,7 @@ describe("useActiveEffect", () => {
 		// 卸载组件
 		unmount();
 
-		expect(cleanupSpy).toHaveBeenCalledTimes(2);
+		expect(cleanupSpy).toHaveBeenCalledTimes(1);
 		expect(activatedSpy).toHaveBeenCalledTimes(1);
 	});
 

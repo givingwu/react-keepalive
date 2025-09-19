@@ -1,7 +1,7 @@
-import { KeepAlive, KeepAliveProps, KeepAliveRef } from "./KeepAlive";
-import { KeepAliveProvider } from "./KeepAliveContext";
 import { memo, useMemo, useRef } from "react";
 import { useLocation, useOutlet } from "react-router-dom";
+import { KeepAlive, type KeepAliveProps, type KeepAliveRef } from "./KeepAlive";
+import { KeepAliveProvider } from "./KeepAliveContext";
 
 export interface KeepAliveOutletProps extends Partial<KeepAliveProps> {
 	keepAliveRef?: React.RefObject<KeepAliveRef | undefined>;
