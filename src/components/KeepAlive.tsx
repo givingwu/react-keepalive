@@ -67,6 +67,8 @@ interface CacheEntry {
 	key: string;
 	/** 缓存节点 */
 	node: ReactNode;
+	/** 强制刷新时递增的版本号 */
+	revision: number;
 }
 
 const foreverPromise: Promise<never> = new Promise(() => {
@@ -91,9 +93,17 @@ export const KeepAlive = memo(
 			const cachedEntry = cache.peek(activeKey);
 
 			if (!cachedEntry) {
-				cache.set(activeKey, { key: activeKey, node: children });
+				cache.set(activeKey, {
+					key: activeKey,
+					node: children,
+					revision: 0,
+				});
 			} else if (cachedEntry.node !== children) {
-				cache.set(activeKey, { key: activeKey, node: children });
+				cache.set(activeKey, {
+					key: activeKey,
+					node: children,
+					revision: cachedEntry.revision,
+				});
 			} else {
 				cache.get(activeKey);
 			}
@@ -115,10 +125,19 @@ export const KeepAlive = memo(
 			const refresh = useCallback(
 				(key?: string) => {
 					const target = key ?? activeKey;
+					const cacheInstance = cacheRef.current;
+					const entry = cacheInstance.peek(target);
 
-					if (cacheRef.current.get(target)) {
-						bumpRevision();
+					if (!entry) {
+						return;
 					}
+
+					cacheInstance.set(target, {
+						key: entry.key,
+						node: entry.node,
+						revision: entry.revision + 1,
+					});
+					bumpRevision();
 				},
 				[activeKey, bumpRevision],
 			);
@@ -152,15 +171,16 @@ export const KeepAlive = memo(
 			const destroyOther = useCallback(
 				(key?: string) => {
 					const cacheInstance = cacheRef.current;
+					const keys = Array.from(cacheInstance.keysIterable());
 					const target = key ?? activeKey;
 					let touched = false;
 
-					Array.from(cacheInstance.keysIterable()).forEach((existingKey) => {
+					for (const existingKey of keys) {
 						if (existingKey !== target) {
 							cacheInstance.delete(existingKey);
 							touched = true;
 						}
-					});
+					}
 
 					if (touched) {
 						bumpRevision();
@@ -218,7 +238,7 @@ export const KeepAlive = memo(
 					const isActive = key === activeKey;
 
 					nodes.push(
-						<Suspense key={key} fallback={null}>
+						<Suspense key={`${key}:${entry.revision}`} fallback={null}>
 							{isActive ? (
 								entry.node
 							) : (
