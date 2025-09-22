@@ -1,6 +1,6 @@
-import { ListPage } from "./ListPage";
+import { ListPage } from './ListPage';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export default () => {
-	return <ListPage pageId="list1" />;
+  return <ListPage pageId="list1" />;
 };

@@ -44,15 +44,18 @@ export const endTimer = (name: string): number => {
 /**
  * 测量函数执行时间
  */
-export const measureAsync = <T>(name: string, fn: () => Promise<T>): Promise<T> => {
+export const measureAsync = <T>(
+  name: string,
+  fn: () => Promise<T>,
+): Promise<T> => {
   return new Promise((resolve, reject) => {
     startTimer(name);
     fn()
-      .then((result) => {
+      .then(result => {
         endTimer(name);
         resolve(result);
       })
-      .catch((error) => {
+      .catch(error => {
         endTimer(name);
         reject(error);
       });

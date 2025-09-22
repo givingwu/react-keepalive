@@ -1,8 +1,8 @@
-import { useRouteError } from "react-router-dom";
+import { useRouteError } from 'react-router-dom';
 
 export default function ErrorPage() {
   const error = useRouteError();
-  console.log("into error page");
+  console.log('into error page');
   console.error(error);
 
   return <div className="text-red-500">Error: {String(error)}</div>;

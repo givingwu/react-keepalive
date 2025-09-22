@@ -1,4 +1,4 @@
-import { blogs } from "./data";
+import { blogs } from './data';
 
 export interface Blog {
   id: number;
@@ -7,4 +7,4 @@ export interface Blog {
 }
 
 export const loader = () =>
-  new Promise<Blog[]>((resolve) => setTimeout(() => resolve(blogs), 1000));
+  new Promise<Blog[]>(resolve => setTimeout(() => resolve(blogs), 1000));

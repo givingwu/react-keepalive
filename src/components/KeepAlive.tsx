@@ -1,391 +1,264 @@
 import {
-	PropsWithChildren,
-	ReactNode,
-	useEffect,
-	useRef,
-	useMemo,
-	forwardRef,
-	useImperativeHandle,
-	useCallback,
-	useState,
-	memo,
-	isValidElement,
-} from "react";
-import { Activity } from "./Activity";
+  forwardRef,
+  memo,
+  type PropsWithChildren,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useReducer,
+  useRef,
+} from 'react';
+import { LRUCache } from '../lru-cache';
 
 /**
- * 缓存组件的 props
+ * KeepAlive 组件的 props
  */
 export interface KeepAliveProps {
-	/**
-	 * 当前活跃的 key，用于标识缓存组件的唯一性，当 activeKey 发生变化时，缓存组件会重新渲染
-	 */
-	activeKey: string;
-	/**
-	 * 最大缓存数量，超过后会清理最老的缓存项
-	 * @default 10
-	 */
-	maxCacheSize?: number;
-	/**
-	 * 是否在组件卸载时清理所有缓存
-	 * @default true
-	 */
-	cleanOnUnmount?: boolean;
+  /** 当前激活的 key */
+  activeKey: string;
+  /** 最大缓存数量 */
+  maxCacheSize?: number;
+  /** 卸载时是否清空缓存 */
+  cleanOnUnmount?: boolean;
 }
 
 /**
- * 缓存组件的 ref 方法
+ * KeepAlive 组件暴露的命令式 API
  */
 export interface KeepAliveRef {
-	/**
-	 * 刷新指定 key 的缓存（保持组件状态）
-	 */
-	refresh: (key?: string) => void;
-	/**
-	 * 清理指定 key 的缓存
-	 */
-	destroy: (key?: string | string[]) => void;
-	/**
-	 * 清理所有除 key 之外的其他缓存
-	 */
-	destroyOther: (key?: string) => void;
-	/**
-	 * 清理所有缓存
-	 */
-	destroyAll: () => void;
-	/**
-	 * 是否已经缓存
-	 */
-	isCached: (key?: string) => boolean;
-	/**
-	 * 获取当前缓存的 keys
-	 */
-	getCacheKeys: () => string[];
-	/**
-	 * 获取缓存数量
-	 */
-	getCacheSize: () => number;
+  /**
+   * 刷新指定 key 的缓存（保持组件状态）
+   */
+  refresh: (key?: string) => void;
+  /**
+   * 清理指定 key 的缓存
+   */
+  destroy: (key?: string | string[]) => void;
+  /**
+   * 清理所有除 key 之外的其他缓存
+   */
+  destroyOther: (key?: string) => void;
+  /**
+   * 清理所有缓存
+   */
+  destroyAll: () => void;
+  /**
+   * 是否已经缓存
+   */
+  isCached: (key?: string) => boolean;
+  /**
+   * 获取当前缓存的 keys
+   */
+  getCacheKeys: () => string[];
+  /**
+   * 获取缓存数量
+   */
+  getCacheSize: () => number;
 }
 
 /**
  * 缓存节点
  */
-interface CacheItem {
-	/** 缓存 Key  */
-	key: string;
-	/** 缓存节点 */
-	node: ReactNode;
-	/** 缓存访问时间 */
-	lastAccessTime: number;
+interface CacheEntry {
+  /** 缓存 Key  */
+  key: string;
+  /** 缓存节点 */
+  node: ReactNode;
+  /** 强制刷新时递增的版本号 */
+  revision: number;
 }
 
-/**
- * 空闲时执行任务
- * @param task 任务
- */
-export const idleTask = (task: () => void) => {
-	if ("requestIdleCallback" in window) {
-		requestIdleCallback(task);
-	} else {
-		setTimeout(task, 0);
-	}
+const foreverPromise: Promise<never> = new Promise(() => {
+  /* intentionally empty */
+});
+
+const SuspenseOffscreen = ({ children }: { children: ReactNode }) => {
+  void children;
+  throw foreverPromise;
 };
 
-/**
- * 下一个 tick 执行任务
- * @param task 任务
- */
-export const nextTick = (task: () => void) => {
-	if (typeof queueMicrotask === "function") {
-		// 优先使用 queueMicrotask，在微任务队列中执行
-		queueMicrotask(task);
-	} else if (typeof Promise !== "undefined") {
-		// 使用 Promise.resolve().then() 作为 queueMicrotask 的 polyfill
-		Promise.resolve().then(task);
-	} else {
-		// 降级到 setTimeout
-		setTimeout(task, 0);
-	}
-};
-
-/**
- * 判断两个 ReactNode 是否相同
- * @param a 第一个 ReactNode
- * @param b 第二个 ReactNode
- * @returns 是否相同
- */
-export const isSameElement = (a: ReactNode, b: ReactNode): boolean => {
-	// 处理 null、undefined 情况
-	if (a === b) return true;
-	if (a == null || b == null) return false;
-
-	// 处理基础类型（string、number、boolean）
-	if (typeof a !== "object" || typeof b !== "object") {
-		return a === b;
-	}
-
-	// 处理 ReactElement
-	if (isValidElement(a) && isValidElement(b)) {
-		return a.type === b.type && a.key === b.key && Object.is(a.props, b.props);
-	}
-
-	// 处理 ReactFragment（数组）
-	if (Array.isArray(a) && Array.isArray(b)) {
-		if (a.length !== b.length) return false;
-		return a.every((item, index) => isSameElement(item, b[index]));
-	}
-
-	return false;
-};
-
-/**
- * KeepAlive 缓存组件
- */
 export const KeepAlive = memo(
-	forwardRef<KeepAliveRef, PropsWithChildren<KeepAliveProps>>(
-		function KeepAlive(
-			{ activeKey, children, maxCacheSize = 20, cleanOnUnmount = true },
-			keepAliveRef,
-		) {
-			/**
-			 * 静态的缓存表 Map，用来储存已缓存的节点
-			 * @type {Map<string, CacheItem>}
-			 */
-			const cacheMap = useRef<Map<string, CacheItem>>(new Map());
-			/**
-			 * 是否已经缓存
-			 */
-			const isCached = useCallback((key?: string) => {
-				const targetKey = key || activeKey;
+  forwardRef<KeepAliveRef, PropsWithChildren<KeepAliveProps>>(
+    (
+      { activeKey, children, maxCacheSize = 10, cleanOnUnmount = true },
+      ref,
+    ) => {
+      const cacheRef = useRef(new LRUCache<string, CacheEntry>(maxCacheSize));
+      const [_, bumpRevision] = useReducer(count => count + 1, 0);
 
-				return cacheMap.current.has(targetKey);
-			}, []);
-			/**
-			 * 获取当前缓存的 keys
-			 */
-			const getCacheKeys = useCallback(
-				() => Array.from(cacheMap.current.keys()),
-				[],
-			);
-			/**
-			 * 获取缓存数量
-			 */
-			const getCacheSize = useCallback(() => cacheMap.current.size, []);
+      const cache = cacheRef.current;
+      const cachedEntry = cache.peek(activeKey);
 
-			/**
-			 * 动态的刷新次数 Map，用来保存每个 key 的刷新次数，同时重新刷新 state 并渲染
-			 */
-			const [refreshCount, setRefreshCount] = useState<Map<string, number>>(
-				new Map(),
-			);
-			/**
-			 * 添加缓存项
-			 */
-			const addCacheItem = useCallback((key: string, node: ReactNode) => {
-				const now = Date.now();
+      if (!cachedEntry) {
+        cache.set(activeKey, {
+          key: activeKey,
+          node: children,
+          revision: 0,
+        });
+      } else if (cachedEntry.node !== children) {
+        cache.set(activeKey, {
+          key: activeKey,
+          node: children,
+          revision: cachedEntry.revision,
+        });
+      } else {
+        cache.get(activeKey);
+      }
 
-				// 添加或更新缓存项
-				cacheMap.current.set(key, {
-					key,
-					node,
-					lastAccessTime: now,
-				});
-				// rerender state
-				setRefreshCount((prev) => {
-					const newMap = new Map(prev);
-					newMap.set(key, 0);
+      useEffect(() => {
+        if (cacheRef.current.setCapacity(maxCacheSize)) {
+          bumpRevision();
+        }
+      }, [maxCacheSize]);
 
-					return newMap;
-				});
-			}, []);
-			/**
-			 * 删除缓存项
-			 */
-			const removeCacheItem = useCallback((key: string) => {
-				cacheMap.current.delete(key);
-				setRefreshCount((prev) => {
-					const newMap = new Map(prev);
-					newMap.delete(key);
+      useEffect(() => {
+        return () => {
+          if (cleanOnUnmount) {
+            cacheRef.current.clear();
+          }
+        };
+      }, [cleanOnUnmount]);
 
-					return newMap;
-				});
-			}, []);
-			/**
-			 * 清理最老的缓存项（基于 lastAccessTime）
-			 */
-			const cleanOldestCache = useCallback(() => {
-				if (cacheMap.current.size > maxCacheSize) {
-					// 找到访问时间最早的缓存项
-					let oldestKey = "";
-					let oldestTime = Number.MAX_SAFE_INTEGER;
+      const refresh = useCallback(
+        (key?: string) => {
+          const target = key ?? activeKey;
+          const cacheInstance = cacheRef.current;
+          const entry = cacheInstance.peek(target);
 
-					// 使用 Array.from 避免迭代器类型问题
-					const entries = Array.from(cacheMap.current.entries());
+          if (!entry) {
+            return;
+          }
 
-					for (const [key, item] of entries) {
-						if (item.lastAccessTime < oldestTime) {
-							oldestTime = item.lastAccessTime;
-							oldestKey = key;
-						}
-					}
+          cacheInstance.set(target, {
+            key: entry.key,
+            node: entry.node,
+            revision: entry.revision + 1,
+          });
+          bumpRevision();
+        },
+        [activeKey],
+      );
 
-					if (oldestKey) {
-						removeCacheItem(oldestKey);
-					}
-				}
-			}, [maxCacheSize, removeCacheItem]);
+      const destroy = useCallback(
+        (key?: string | string[]) => {
+          const cacheInstance = cacheRef.current;
 
-			/**
-			 * 刷新指定缓存（保持组件状态，只更新刷新计数）
-			 */
-			const refresh = useCallback((key?: string) => {
-				const targetKey = key || activeKey;
-				const cacheItem = cacheMap.current.get(targetKey);
+          if (typeof key === 'undefined') {
+            if (cacheInstance.delete(activeKey)) {
+              bumpRevision();
+            }
 
-				if (cacheItem) {
-					// 更新 lastAccessTime 到当前时间
-					cacheItem.lastAccessTime = Date.now();
-					// 更新刷新计数来触发重新渲染
-					setRefreshCount((prev) => {
-						const newMap = new Map(prev);
-						const currentCount = newMap.get(targetKey) || 0;
-						newMap.set(targetKey, currentCount + 1);
+            return;
+          }
 
-						return newMap;
-					});
-				}
-			}, []);
-			/**
-			 * 清除缓存
-			 */
-			const destroy = useCallback(
-				(key?: string | string[]) => {
-					nextTick(() => {
-						const targetKey = key || activeKey;
-						const cacheKeys = Array.isArray(targetKey) ? targetKey : [targetKey];
+          const targets = Array.isArray(key) ? key : [key];
+          let touched = false;
 
-						for (const key of cacheKeys) {
-							removeCacheItem(key);
-						}
-					});
-				},
-				[activeKey, removeCacheItem],
-			);
-			/**
-			 * 清理所有缓存
-			 */
-			const destroyAll = useCallback(() => {
-				nextTick(() => {
-					// clear static cache
-					cacheMap.current.clear();
-					// clear refresh count state
-					setRefreshCount(new Map());
-				});
-			}, []);
-			/**
-			 * 清理所有除 key 之外的其他缓存
-			 */
-			const destroyOther = useCallback(
-				(key?: string) => {
-					nextTick(() => {
-						const targetKey = key || activeKey;
-						const cacheKeys = getCacheKeys();
-						const destroyKeys = cacheKeys.filter((key) => key !== targetKey);
+          targets.forEach(item => {
+            touched = cacheInstance.delete(item) || touched;
+          });
 
-						destroy(destroyKeys);
-					});
-				},
-				[activeKey, destroy],
-			);
+          if (touched) {
+            bumpRevision();
+          }
+        },
+        [activeKey],
+      );
 
-			// 暴露 ref 方法
-			useImperativeHandle(
-				keepAliveRef,
-				() => ({
-					isCached,
-					getCacheKeys,
-					getCacheSize,
-					refresh,
-					destroy,
-					destroyAll,
-					destroyOther,
-				}),
-				[
-					isCached,
-					getCacheKeys,
-					getCacheSize,
-					refresh,
-					destroy,
-					destroyAll,
-					destroyOther,
-				],
-			);
+      const destroyOther = useCallback(
+        (key?: string) => {
+          const cacheInstance = cacheRef.current;
+          const keys = Array.from(cacheInstance.keysIterable());
+          const target = key ?? activeKey;
+          let touched = false;
 
-			// 组件卸载时清理全部缓存
-			useEffect(() => {
-				return () => {
-					if (cleanOnUnmount) {
-						destroyAll();
-					}
-				};
-			}, [cleanOnUnmount, destroyAll]);
+          for (const existingKey of keys) {
+            if (existingKey !== target) {
+              cacheInstance.delete(existingKey);
+              touched = true;
+            }
+          }
 
-			// 监听 activeKey 变化，当 activeKey 发生变化且未在缓存中则执行 addCacheItem
-			useEffect(() => {
-				if (isCached(activeKey)) {
-					const currentCache = cacheMap.current.get(activeKey);
+          if (touched) {
+            bumpRevision();
+          }
+        },
+        [activeKey],
+      );
 
-					if (currentCache) {
-						currentCache.lastAccessTime = Date.now();
+      const destroyAll = useCallback(() => {
+        const cacheInstance = cacheRef.current;
+        if (cacheInstance.size() > 0) {
+          cacheInstance.clear();
+          bumpRevision();
+        }
+      }, []);
 
-						// 如果当前缓存的节点与新的节点不相同，则更新缓存的节点
-						if (!isSameElement(currentCache.node, children)) {
-							currentCache.node = children;
-						}
-					}
+      const isCached = useCallback(
+        (key?: string) => {
+          const target = key ?? activeKey;
+          return cacheRef.current.has(target);
+        },
+        [activeKey],
+      );
 
-					return;
-				} else {
-					// 添加缓存项（内部会自动清理）
-					addCacheItem(activeKey, children);
-					// 添加成功后清理最老的缓存项
-					idleTask(cleanOldestCache);
-				}
-			}, [activeKey, children, isCached, addCacheItem]);
+      const getCacheKeys = useCallback(() => cacheRef.current.keys(), []);
+      const getCacheSize = useCallback(() => cacheRef.current.size(), []);
 
-			// 使用 useMemo 优化渲染性能，依赖 refreshCount 状态
-			const cachedElements = useMemo(() => {
-				const cacheItems = Array.from(cacheMap.current.values());
+      useImperativeHandle(
+        ref,
+        () => ({
+          refresh,
+          destroy,
+          destroyOther,
+          destroyAll,
+          isCached,
+          getCacheKeys,
+          getCacheSize,
+        }),
+        [
+          destroy,
+          destroyAll,
+          destroyOther,
+          getCacheKeys,
+          getCacheSize,
+          isCached,
+          refresh,
+        ],
+      );
 
-				return cacheItems.map(({ key, node }) => {
-					// 获取当前节点的刷新次数
-					const currentRefreshCount = refreshCount.get(key) || 0;
-					// 使用 key 和刷新次数组合作为 React key，强制重新渲染
-					return (
-						<Activity
-							key={`${key}:${currentRefreshCount}`}
-							mode={key === activeKey ? "visible" : "hidden"}
-						>
-							{node}
-						</Activity>
-					);
-				});
-			}, [activeKey, refreshCount]);
+      const rendered = useMemo(() => {
+        const nodes: ReactNode[] = [];
+        const entries = Array.from(cacheRef.current.entries());
 
-			return cachedElements;
-		},
-	),
-	(
-		prevProps: PropsWithChildren<KeepAliveProps>,
-		nextProps: PropsWithChildren<KeepAliveProps>,
-	) => {
-		return (
-			prevProps.activeKey === nextProps.activeKey &&
-			isSameElement(prevProps.children, nextProps.children) &&
-			prevProps.maxCacheSize === nextProps.maxCacheSize &&
-			prevProps.cleanOnUnmount === nextProps.cleanOnUnmount
-		);
-	},
+        for (const [key, entry] of entries) {
+          const isActive = key === activeKey;
+
+          nodes.push(
+            <Suspense key={`${key}:${entry.revision}`} fallback={null}>
+              {isActive ? (
+                entry.node
+              ) : (
+                <SuspenseOffscreen>{entry.node}</SuspenseOffscreen>
+              )}
+            </Suspense>,
+          );
+        }
+
+        return nodes;
+      }, [activeKey]);
+
+      return <>{rendered}</>;
+    },
+  ),
+  (prev, next) =>
+    prev.activeKey === next.activeKey &&
+    prev.maxCacheSize === next.maxCacheSize &&
+    prev.cleanOnUnmount === next.cleanOnUnmount &&
+    prev.children === next.children,
 );
 
-KeepAlive.displayName = "KeepAlive";
+KeepAlive.displayName = 'KeepAlive';

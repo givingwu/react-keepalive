@@ -1,8 +1,8 @@
 import { memo, useEffect, useState } from 'react';
 import {
   getPerformanceReport,
-  sumOfPerformanceDuration,
   type Performance,
+  sumOfPerformanceDuration,
 } from '@/utils/performance.util';
 
 // 性能监控面板

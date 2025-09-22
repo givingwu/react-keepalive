@@ -1,33 +1,33 @@
-import { memo, Suspense, useEffect, type PropsWithChildren } from 'react';
-import { Outlet } from "react-router-dom";
-import { startTimer, endTimer } from '@/utils/performance.util';
+import { memo, type PropsWithChildren, Suspense, useEffect } from 'react';
+import { Outlet } from 'react-router-dom';
 import { useRoutePerformance } from '@/hooks/routeTransition.hook';
+import { endTimer, startTimer } from '@/utils/performance.util';
 import { PerformancePanel } from '../RouteTransition';
 
 // 示例：带性能监控的路由组件
 export const PerformanceMonitoredRoute = memo(() => {
-	useEffect(() => {
-		// 监控组件加载时间
-		startTimer("route-component-mount");
+  useEffect(() => {
+    // 监控组件加载时间
+    startTimer('route-component-mount');
 
-		// 使用 requestIdleCallback 在浏览器空闲时结束计时
-		const idleCallback = requestIdleCallback(() => {
-			endTimer("route-component-mount");
-		});
+    // 使用 requestIdleCallback 在浏览器空闲时结束计时
+    const idleCallback = requestIdleCallback(() => {
+      endTimer('route-component-mount');
+    });
 
-		return () => {
-			cancelIdleCallback(idleCallback);
-		};
-	}, []);
+    return () => {
+      cancelIdleCallback(idleCallback);
+    };
+  }, []);
 
-	return (
-		<div className="p-6">
-			<h1 className="text-2xl font-bold mb-4">性能监控示例页面</h1>
-			<p>这个页面的加载时间正在被监控。</p>
+  return (
+    <div className="p-6">
+      <h1 className="text-2xl font-bold mb-4">性能监控示例页面</h1>
+      <p>这个页面的加载时间正在被监控。</p>
 
-			<Outlet />
-		</div>
-	);
+      <Outlet />
+    </div>
+  );
 });
 
 // 示例：完整的性能监控布局
@@ -135,5 +135,5 @@ export const PerformanceMonitoringLayout = memo(
   },
 );
 
-PerformanceMonitoredRoute.displayName = "PerformanceMonitoredRoute";
-PerformanceMonitoringLayout.displayName = "PerformanceMonitoringLayout"; 
+PerformanceMonitoredRoute.displayName = 'PerformanceMonitoredRoute';
+PerformanceMonitoringLayout.displayName = 'PerformanceMonitoringLayout';

@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { useLocation } from "react-router-dom";
-import { startTimer, endTimer } from '@/utils/performance.util';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { endTimer, startTimer } from '@/utils/performance.util';
 
 export interface RoutePerformanceData {
   currentRoute: string;
@@ -68,7 +68,10 @@ export const useRoutePerformance = () => {
 
   // 监听组件挂载完成，记录渲染耗时
   useEffect(() => {
-    if (performanceData.isTransitioning && transitionStartRef.current !== null) {
+    if (
+      performanceData.isTransitioning &&
+      transitionStartRef.current !== null
+    ) {
       // 使用 requestAnimationFrame 确保 DOM 更新完成后再测量
       requestAnimationFrame(() => {
         const startTime = transitionStartRef.current;

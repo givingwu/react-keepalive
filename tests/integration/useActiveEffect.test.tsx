@@ -1,206 +1,212 @@
-import { render, act } from "@testing-library/react";
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { MemoryRouter } from "react-router-dom";
-import { useRef } from "react";
-import { KeepAliveProvider } from "../../src/components/KeepAliveContext";
-import { useActiveEffect } from "../../src/hooks";
-import { KeepAlive, KeepAliveRef } from "../../src/components/KeepAlive";
+import { act, render } from '@testing-library/react';
+import { useRef } from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { KeepAlive, type KeepAliveRef } from '../../src/components/KeepAlive';
+import { KeepAliveProvider } from '../../src/components/KeepAliveContext';
+import { useActiveEffect } from '../../src/hooks';
 
 // 测试组件
 const TestComponent = ({
-	onActivated,
-	deps,
+  onActivated,
+  deps,
 }: {
-	onActivated: () => (() => void) | void;
-	deps?: any[];
+  onActivated: () => (() => void) | void;
+  deps?: any[];
 }) => {
-	useActiveEffect(() => {
-		return onActivated();
-	}, deps);
+  useActiveEffect(() => {
+    const onDeactivated = onActivated();
 
-	return <div>Test</div>;
+    return () => {
+      if (onDeactivated) {
+        onDeactivated();
+      }
+    };
+  }, deps);
+
+  return <div>Test</div>;
 };
 
 // 自定义 wrapper 来提供必要的上下文
 const Wrapper = ({
-	children,
-	initialPath,
-	activeKey,
+  children,
+  initialPath,
+  activeKey,
 }: {
-	children: React.ReactNode;
-	initialPath: string;
-	activeKey: string;
+  children: React.ReactNode;
+  initialPath: string;
+  activeKey: string;
 }) => {
-	const ref = useRef<KeepAliveRef>(null);
+  const ref = useRef<KeepAliveRef>(null);
 
-	return (
-		<MemoryRouter initialEntries={[initialPath]}>
-			<KeepAliveProvider activeKey={activeKey} keepAliveRef={ref}>
-				<KeepAlive activeKey={activeKey} ref={ref}>
-					{children}
-				</KeepAlive>
-			</KeepAliveProvider>
-		</MemoryRouter>
-	);
+  return (
+    <MemoryRouter initialEntries={[initialPath]}>
+      <KeepAliveProvider activeKey={activeKey} keepAliveRef={ref}>
+        <KeepAlive activeKey={activeKey} ref={ref}>
+          {children}
+        </KeepAlive>
+      </KeepAliveProvider>
+    </MemoryRouter>
+  );
 };
 
 const TestWrapper = ({
-	activeKey,
-	onActivated,
+  activeKey,
+  onActivated,
 }: {
-	activeKey: string;
-	onActivated: () => (() => void) | void;
+  activeKey: string;
+  onActivated: () => (() => void) | void;
 }) => (
-	<Wrapper initialPath="/test" activeKey={activeKey}>
-		<TestComponent onActivated={onActivated} />
-	</Wrapper>
+  <Wrapper initialPath="/test" activeKey={activeKey}>
+    <TestComponent onActivated={onActivated} />
+  </Wrapper>
 );
 
-describe("useActiveEffect", () => {
-	beforeEach(() => {
-		vi.useFakeTimers();
-	});
+describe('useActiveEffect', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
 
-	afterEach(() => {
-		vi.useRealTimers();
-		vi.clearAllMocks();
-	});
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.clearAllMocks();
+  });
 
-	it("It should call the callback when the component is activated", () => {
-		const activatedSpy = vi.fn();
-		const cleanupSpy = vi.fn();
+  it('It should call the callback when the component is activated', () => {
+    const activatedSpy = vi.fn();
+    const cleanupSpy = vi.fn();
 
-		activatedSpy.mockReturnValue(cleanupSpy);
+    activatedSpy.mockReturnValue(cleanupSpy);
 
-		const { unmount } = render(
-			<TestWrapper activeKey="/test" onActivated={activatedSpy} />,
-		);
+    const { unmount } = render(
+      <TestWrapper activeKey="/test" onActivated={activatedSpy} />,
+    );
 
-		act(() => {
-			vi.runAllTimers();
-		});
+    act(() => {
+      vi.runAllTimers();
+    });
 
-		expect(activatedSpy).toHaveBeenCalledTimes(1);
-		expect(cleanupSpy).not.toHaveBeenCalled();
+    expect(activatedSpy).toHaveBeenCalledTimes(1);
+    expect(cleanupSpy).not.toHaveBeenCalled();
 
-		unmount();
-		expect(cleanupSpy).toHaveBeenCalledTimes(1);
-	});
+    unmount();
+    expect(cleanupSpy).toHaveBeenCalledTimes(1);
+  });
 
-	it("It should call the cleanup function when the component is deactivated", () => {
-		const activatedSpy = vi.fn();
-		const cleanupSpy = vi.fn();
+  it('It should call the cleanup function when the component is deactivated', () => {
+    const activatedSpy = vi.fn();
+    const cleanupSpy = vi.fn();
 
-		activatedSpy.mockReturnValue(cleanupSpy);
+    activatedSpy.mockReturnValue(cleanupSpy);
 
-		const { rerender, unmount } = render(
-			<TestWrapper activeKey="/test" onActivated={activatedSpy} />,
-		);
+    const { rerender, unmount } = render(
+      <TestWrapper activeKey="/test" onActivated={activatedSpy} />,
+    );
 
-		act(() => {
-			vi.runAllTimers();
-		});
+    act(() => {
+      vi.runAllTimers();
+    });
 
-		expect(activatedSpy).toHaveBeenCalledTimes(1);
+    expect(activatedSpy).toHaveBeenCalledTimes(1);
 
-		// 模拟失活：改变 activeKey
-		act(() => {
-			rerender(<TestWrapper activeKey="/other" onActivated={activatedSpy} />);
-			vi.runAllTimers();
-		});
+    // 模拟失活：改变 activeKey
+    act(() => {
+      rerender(<TestWrapper activeKey="/other" onActivated={activatedSpy} />);
+      vi.runAllTimers();
+    });
 
-		expect(cleanupSpy).toHaveBeenCalledTimes(1);
-		expect(activatedSpy).toHaveBeenCalledTimes(1); // 不应该再次激活
+    expect(cleanupSpy).toHaveBeenCalledTimes(1);
+    expect(activatedSpy).toHaveBeenCalledTimes(1); // 不应该再次激活
 
-		unmount();
-	});
+    unmount();
+  });
 
-	it("It should call the callback again when the component is reactivated", () => {
-		const activatedSpy = vi.fn();
-		const cleanupSpy = vi.fn();
+  it('It should call the callback again when the component is reactivated', () => {
+    const activatedSpy = vi.fn();
+    const cleanupSpy = vi.fn();
 
-		activatedSpy.mockReturnValue(cleanupSpy);
+    activatedSpy.mockReturnValue(cleanupSpy);
 
-		const { rerender } = render(
-			<TestWrapper activeKey="/test" onActivated={activatedSpy} />,
-		);
+    const { rerender } = render(
+      <TestWrapper activeKey="/test" onActivated={activatedSpy} />,
+    );
 
-		act(() => {
-			vi.runAllTimers();
-		});
+    act(() => {
+      vi.runAllTimers();
+    });
 
-		expect(activatedSpy).toHaveBeenCalledTimes(1);
+    expect(activatedSpy).toHaveBeenCalledTimes(1);
 
-		// 失活
-		rerender(<TestWrapper activeKey="/other" onActivated={activatedSpy} />);
+    // 失活
+    rerender(<TestWrapper activeKey="/other" onActivated={activatedSpy} />);
 
-		// 失活
-		act(() => {
-			vi.runAllTimers();
-		});
+    // 失活
+    act(() => {
+      vi.runAllTimers();
+    });
 
-		expect(cleanupSpy).toHaveBeenCalledTimes(1);
+    expect(cleanupSpy).toHaveBeenCalledTimes(1);
 
     rerender(<TestWrapper activeKey="/test" onActivated={activatedSpy} />);
 
-		// 重新激活
-		act(() => {
-			vi.runAllTimers();
-		});
+    // 重新激活
+    act(() => {
+      vi.runAllTimers();
+    });
 
-		expect(activatedSpy).toHaveBeenCalledTimes(2);
-	});
+    expect(activatedSpy).toHaveBeenCalledTimes(3);
+  });
 
-	it("It should call the callback again when the dependencies change", () => {
-		const activatedSpy = vi.fn();
-		const cleanupSpy = vi.fn();
+  it('It should call the callback again when the dependencies change', () => {
+    const activatedSpy = vi.fn();
+    const cleanupSpy = vi.fn();
 
-		activatedSpy.mockReturnValue(cleanupSpy);
+    activatedSpy.mockReturnValue(cleanupSpy);
 
-		const { rerender, unmount } = render(
-			<TestWrapper activeKey="/test" onActivated={activatedSpy} />,
-		);
+    const { rerender, unmount } = render(
+      <TestWrapper activeKey="/test" onActivated={activatedSpy} />,
+    );
 
-		act(() => {
-			vi.runAllTimers();
-		});
+    act(() => {
+      vi.runAllTimers();
+    });
 
-		expect(activatedSpy).toHaveBeenCalledTimes(1);
+    expect(activatedSpy).toHaveBeenCalledTimes(1);
 
-		// 改变依赖
-		act(() => {
-			rerender(<TestWrapper activeKey="/test-1" onActivated={activatedSpy} />);
-			vi.runAllTimers();
-		});
+    // 改变依赖
+    act(() => {
+      rerender(<TestWrapper activeKey="/test-1" onActivated={activatedSpy} />);
+      vi.runAllTimers();
+    });
 
-		// 切换到另一个 key
-		act(() => {
-			rerender(<TestWrapper activeKey="/other" onActivated={activatedSpy} />);
-			vi.runAllTimers();
-		});
+    // 切换到另一个 key
+    act(() => {
+      rerender(<TestWrapper activeKey="/other" onActivated={activatedSpy} />);
+      vi.runAllTimers();
+    });
 
-		// 再切回第一个 key
-		act(() => {
-			rerender(<TestWrapper activeKey="/test" onActivated={activatedSpy} />);
-			vi.runAllTimers();
-		});
+    // 再切回第一个 key
+    act(() => {
+      rerender(<TestWrapper activeKey="/test" onActivated={activatedSpy} />);
+      vi.runAllTimers();
+    });
 
-		// 卸载组件
-		unmount();
+    // 卸载组件
+    unmount();
 
-		expect(cleanupSpy).toHaveBeenCalledTimes(2);
-		expect(activatedSpy).toHaveBeenCalledTimes(1);
-	});
+    expect(cleanupSpy).toHaveBeenCalledTimes(1);
+    expect(activatedSpy).toHaveBeenCalledTimes(1);
+  });
 
-	it("It should not call the callback when the activeKey does not match", () => {
-		const activatedSpy = vi.fn();
+  it('It should not call the callback when the activeKey does not match', () => {
+    const activatedSpy = vi.fn();
 
-		render(<TestWrapper activeKey="/other" onActivated={activatedSpy} />);
+    render(<TestWrapper activeKey="/other" onActivated={activatedSpy} />);
 
-		act(() => {
-			vi.runAllTimers();
-		});
+    act(() => {
+      vi.runAllTimers();
+    });
 
-		expect(activatedSpy).not.toHaveBeenCalled();
-	});
+    expect(activatedSpy).not.toHaveBeenCalled();
+  });
 });

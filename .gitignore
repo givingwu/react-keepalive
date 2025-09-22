@@ -9,6 +9,9 @@ dist/
 storybook-static
 
 # IDE
+.kiro
+.codacy
+.codebuddy
 .vscode/*
 !.vscode/extensions.json
 .idea

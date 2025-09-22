@@ -12,7 +12,7 @@ export default defineConfig({
       bundle: false,
       dts: true,
       format: 'esm',
-      autoExternal: true
+      autoExternal: true,
     },
   ],
   output: {

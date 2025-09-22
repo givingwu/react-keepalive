@@ -1,179 +1,195 @@
-import React, {
-	createContext,
-	useRef,
-	useCallback,
-	useEffect,
-	useMemo,
-	memo,
-	useContext,
-	RefObject,
-} from "react";
-import { KeepAliveRef } from "./KeepAlive";
+import type React from 'react';
+import {
+  createContext,
+  memo,
+  type RefObject,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+} from 'react';
+import type { KeepAliveRef } from './KeepAlive';
 
 export interface IKeepAliveContext {
-		activeKey: string;
-		keepAliveRef: RefObject<KeepAliveRef>;
-		// 注册/注销回调函数
-		registerActivatedCallback: (
-			key: string,
-			callback: () => void,
-		) => () => void;
-		registerDeactivatedCallback: (
-			key: string,
-			callback: () => void,
-		) => () => void;
-		// 触发回调函数
-		triggerActivatedCallbacks: (key: string) => void;
-		triggerDeactivatedCallbacks: (key: string) => void;
-	}
+  activeKey: string;
+  keepAliveRef: RefObject<KeepAliveRef>;
+  // 注册/注销回调函数
+  registerActivatedCallback: (key: string, callback: () => void) => () => void;
+  registerDeactivatedCallback: (
+    key: string,
+    callback: () => void,
+  ) => () => void;
+  // 触发回调函数
+  triggerActivatedCallbacks: (key: string) => void;
+  triggerDeactivatedCallbacks: (key: string) => void;
+}
 
 export const KeepAliveContext = createContext<IKeepAliveContext | undefined>(
-	undefined,
+  undefined,
 );
 
 export interface KeepAliveProviderProps {
-		children: React.ReactNode;
-		activeKey: string;
-		keepAliveRef: RefObject<KeepAliveRef>;
-	}
+  children: React.ReactNode;
+  activeKey: string;
+  keepAliveRef: RefObject<KeepAliveRef>;
+}
 
 export const KeepAliveProvider = memo(function KeepAliveProvider({
-	children,
-	activeKey,
-	keepAliveRef,
+  children,
+  activeKey,
+  keepAliveRef,
 }: KeepAliveProviderProps) {
-	const activatedCallbacks = useRef<Map<string, Set<() => void>>>(new Map());
-	const deactivatedCallbacks = useRef<Map<string, Set<() => void>>>(new Map());
-	// 初始化为空字符串，确保首次挂载时能触发激活回调
-	const prevActiveKey = useRef<string>(activeKey);
+  const activatedCallbacks = useRef<Map<string, Set<() => void>>>(new Map());
+  const deactivatedCallbacks = useRef<Map<string, Set<() => void>>>(new Map());
+  // 初始化为空字符串，确保首次挂载时能触发激活回调
+  const prevActiveKey = useRef<string>(activeKey);
 
-	// 注册激活回调
-	const registerActivatedCallback = useCallback(
-		(key: string, callback: () => void) => {
-			if (!activatedCallbacks.current.has(key)) {
-				activatedCallbacks.current.set(key, new Set());
-			}
-			activatedCallbacks.current.get(key)!.add(callback);
+  // 注册激活回调
+  const registerActivatedCallback = useCallback(
+    (key: string, callback: () => void) => {
+      if (!activatedCallbacks.current.has(key)) {
+        activatedCallbacks.current.set(key, new Set());
+      }
 
-			// 返回注销函数
-			return () => {
-				const callbacks = activatedCallbacks.current.get(key);
+      activatedCallbacks.current.get(key)?.add(callback);
 
-				if (callbacks) {
-					callbacks.delete(callback);
+      // 返回注销函数
+      return () => {
+        const callbacks = activatedCallbacks.current.get(key);
 
-					if (callbacks.size === 0) {
-						activatedCallbacks.current.delete(key);
-					}
-				}
-			};
-		},
-		[],
-	);
+        if (callbacks) {
+          callbacks.delete(callback);
 
-	// 注册失活回调
-	const registerDeactivatedCallback = useCallback(
-		(key: string, callback: () => void) => {
-			if (!deactivatedCallbacks.current.has(key)) {
-				deactivatedCallbacks.current.set(key, new Set());
-			}
-			deactivatedCallbacks.current.get(key)!.add(callback);
+          if (callbacks.size === 0) {
+            activatedCallbacks.current.delete(key);
+          }
+        }
+      };
+    },
+    [],
+  );
 
-			// 返回注销函数
-			return () => {
-				const callbacks = deactivatedCallbacks.current.get(key);
+  // 注册失活回调
+  const registerDeactivatedCallback = useCallback(
+    (key: string, callback: () => void) => {
+      if (!deactivatedCallbacks.current.has(key)) {
+        deactivatedCallbacks.current.set(key, new Set());
+      }
 
-				if (callbacks) {
-					callbacks.delete(callback);
+      deactivatedCallbacks.current.get(key)?.add(callback);
 
-					if (callbacks.size === 0) {
-						deactivatedCallbacks.current.delete(key);
-					}
-				}
-			};
-		},
-		[],
-	);
+      // 返回注销函数
+      return () => {
+        const callbacks = deactivatedCallbacks.current.get(key);
 
-	// 触发激活回调
-	const triggerActivatedCallbacks = useCallback((key: string) => {
-		const callbacks = activatedCallbacks.current.get(key);
+        if (callbacks) {
+          callbacks.delete(callback);
 
-		if (callbacks) {
-			callbacks.forEach((callback) => {
-				try {
-					callback();
-				} catch (error) {
-					console.error(`Error in activated callback for key ${key}:`, error);
-				}
-			});
-		}
-	}, []);
+          if (callbacks.size === 0) {
+            deactivatedCallbacks.current.delete(key);
+          }
+        }
+      };
+    },
+    [],
+  );
 
-	// 触发失活回调
-	const triggerDeactivatedCallbacks = useCallback((key: string) => {
-		const callbacks = deactivatedCallbacks.current.get(key);
+  // 触发激活回调
+  const triggerActivatedCallbacks = useCallback((key: string) => {
+    const callbacks = activatedCallbacks.current.get(key);
 
-		if (callbacks) {
-			callbacks.forEach((callback) => {
-				try {
-					callback();
-				} catch (error) {
-					console.error(`Error in deactivated callback for key ${key}:`, error);
-				}
-			});
-		}
-	}, []);
+    if (callbacks) {
+      callbacks.forEach(callback => {
+        try {
+          callback();
+        } catch (error) {
+          console.error(`Error in activated callback for key ${key}:`, error);
+        }
+      });
+    }
+  }, []);
 
-	// 监听 activeKey 变化，触发相应的回调
-	useEffect(() => {
-		if (prevActiveKey.current !== activeKey) {
-			// 触发前一个路由的失活回调
-			if (prevActiveKey.current) {
-				triggerDeactivatedCallbacks(prevActiveKey.current);
-			}
+  // 触发失活回调
+  const triggerDeactivatedCallbacks = useCallback((key: string) => {
+    const callbacks = deactivatedCallbacks.current.get(key);
 
-			setTimeout(() => {
-				// 触发当前路由的激活回调
-				triggerActivatedCallbacks(activeKey);
-				// 更新前一个路由的 activeKey
-				prevActiveKey.current = activeKey;
-			});
-		}
-	}, [activeKey]);
+    if (callbacks) {
+      callbacks.forEach(callback => {
+        try {
+          callback();
+        } catch (error) {
+          console.error(`Error in deactivated callback for key ${key}:`, error);
+        }
+      });
+    }
+  }, []);
 
-	const contextValue: IKeepAliveContext = useMemo(() => {
-		return {
-			activeKey,
-			keepAliveRef,
-			registerActivatedCallback,
-			registerDeactivatedCallback,
-			triggerActivatedCallbacks,
-			triggerDeactivatedCallbacks,
-		};
-	}, [activeKey]);
+  // 监听 activeKey 变化，触发相应的回调
+  useEffect(() => {
+    let activationTimer: ReturnType<typeof setTimeout> | undefined;
 
-	return (
-		<KeepAliveContext.Provider value={contextValue}>
-			{children}
-		</KeepAliveContext.Provider>
-	);
+    if (prevActiveKey.current !== activeKey) {
+      // 触发前一个路由的失活回调
+      if (prevActiveKey.current) {
+        triggerDeactivatedCallbacks(prevActiveKey.current);
+      }
+
+      activationTimer = setTimeout(() => {
+        // 触发当前路由的激活回调
+        triggerActivatedCallbacks(activeKey);
+        // 更新前一个路由的 activeKey
+        prevActiveKey.current = activeKey;
+      });
+    }
+
+    return () => {
+      if (activationTimer !== undefined) {
+        clearTimeout(activationTimer);
+        activationTimer = undefined;
+      }
+    };
+  }, [activeKey, triggerActivatedCallbacks, triggerDeactivatedCallbacks]);
+
+  const contextValue: IKeepAliveContext = useMemo(() => {
+    return {
+      activeKey,
+      keepAliveRef,
+      registerActivatedCallback,
+      registerDeactivatedCallback,
+      triggerActivatedCallbacks,
+      triggerDeactivatedCallbacks,
+    };
+  }, [
+    activeKey,
+    keepAliveRef,
+    registerActivatedCallback,
+    registerDeactivatedCallback,
+    triggerActivatedCallbacks,
+    triggerDeactivatedCallbacks,
+  ]);
+
+  return (
+    <KeepAliveContext.Provider value={contextValue}>
+      {children}
+    </KeepAliveContext.Provider>
+  );
 });
+
+KeepAliveProvider.displayName = 'KeepAliveProvider';
 
 /**
  * 获取 KeepAliveContext 上下文
  * @returns KeepAliveContext
  */
 export const useKeepAliveContext = () => {
-	const context = useContext(KeepAliveContext);
+  const context = useContext(KeepAliveContext);
 
-	if (!context) {
-		throw new Error(
-			"useKeepAliveContext must be used within a KeepAliveProvider",
-		);
-	}
+  if (!context) {
+    throw new Error(
+      'useKeepAliveContext must be used within a KeepAliveProvider',
+    );
+  }
 
-	return context;
+  return context;
 };
-
-KeepAliveProvider.displayName = "KeepAliveProvider";
