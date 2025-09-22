@@ -49,6 +49,7 @@ describe('KeepAliveContext', () => {
   it('should throw error when used outside provider', () => {
     const TestComponent = () => {
       try {
+        // biome-ignore lint/correctness/useHookAtTopLevel: <explanation>
         useKeepAliveContext();
         return <div>Should not render</div>;
       } catch (error) {
@@ -78,7 +79,10 @@ describe('KeepAliveContext', () => {
       }, [registerActivatedCallback]);
 
       return (
-        <button onClick={() => triggerActivatedCallbacks('test-key')}>
+        <button
+          type="button"
+          onClick={() => triggerActivatedCallbacks('test-key')}
+        >
           Trigger Activated
         </button>
       );
@@ -109,7 +113,10 @@ describe('KeepAliveContext', () => {
       }, [registerDeactivatedCallback]);
 
       return (
-        <button onClick={() => triggerDeactivatedCallbacks('test-key')}>
+        <button
+          type="button"
+          onClick={() => triggerDeactivatedCallbacks('test-key')}
+        >
           Trigger Deactivated
         </button>
       );
@@ -199,7 +206,10 @@ describe('KeepAliveContext', () => {
       }, [registerActivatedCallback]);
 
       return (
-        <button onClick={() => triggerActivatedCallbacks('test-key')}>
+        <button
+          type="button"
+          onClick={() => triggerActivatedCallbacks('test-key')}
+        >
           Trigger Error
         </button>
       );
@@ -245,9 +255,16 @@ describe('KeepAliveContext', () => {
 
       return (
         <div>
-          <button onClick={handleRegister}>Register</button>
-          <button onClick={handleUnregister}>Unregister</button>
-          <button onClick={() => triggerActivatedCallbacks('test-key')}>
+          <button type="button" onClick={handleRegister}>
+            Register
+          </button>
+          <button type="button" onClick={handleUnregister}>
+            Unregister
+          </button>
+          <button
+            type="button"
+            onClick={() => triggerActivatedCallbacks('test-key')}
+          >
             Trigger
           </button>
         </div>

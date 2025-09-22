@@ -9,19 +9,6 @@ const HomePage = () => <div>Home Page</div>;
 const AboutPage = () => <div>About Page</div>;
 const ContactPage = () => <div>Contact Page</div>;
 
-// 创建一个包含状态的测试组件
-const StatefulPage = ({ name }: { name: string }) => {
-  const [count, setCount] = React.useState(0);
-
-  return (
-    <div>
-      <div>{name} Page</div>
-      <div>Count: {count}</div>
-      <button onClick={() => setCount(c => c + 1)}>Increment</button>
-    </div>
-  );
-};
-
 describe('KeepAliveOutlet Integration Tests', () => {
   it('should integrate with react-router and maintain component state', async () => {
     const TestApp = ({ initialPath = '/' }: { initialPath?: string }) => (
