@@ -87,7 +87,7 @@ export const KeepAlive = memo(
       ref,
     ) => {
       const cacheRef = useRef(new LRUCache<string, CacheEntry>(maxCacheSize));
-      const [_, bumpRevision] = useReducer(count => count + 1, 0);
+      const [renderRevision, bumpRevision] = useReducer(count => count + 1, 0);
 
       const cache = cacheRef.current;
       const cachedEntry = cache.peek(activeKey);
@@ -191,6 +191,7 @@ export const KeepAlive = memo(
 
       const destroyAll = useCallback(() => {
         const cacheInstance = cacheRef.current;
+
         if (cacheInstance.size() > 0) {
           cacheInstance.clear();
           bumpRevision();
@@ -230,6 +231,7 @@ export const KeepAlive = memo(
         ],
       );
 
+      // biome-ignore lint/correctness/useExhaustiveDependencies: <we need to rerender when revision changes>
       const rendered = useMemo(() => {
         const nodes: ReactNode[] = [];
         const entries = Array.from(cacheRef.current.entries());
@@ -249,7 +251,7 @@ export const KeepAlive = memo(
         }
 
         return nodes;
-      }, [activeKey]);
+      }, [activeKey, renderRevision]);
 
       return <>{rendered}</>;
     },
