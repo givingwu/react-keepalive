@@ -16,8 +16,7 @@
     "jsx": "react-jsx",
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"],
-      "@feoe/react-keepalive": ["../../src"]
+      "@/*": ["src/*"]
     },
 
     /* Linting */
