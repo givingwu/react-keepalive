@@ -10,6 +10,7 @@ import {
   useMemo,
   useReducer,
   useRef,
+  useState,
 } from 'react';
 import { LRUCache } from '../lru-cache';
 
@@ -86,6 +87,38 @@ const SuspenseOffscreen = ({ children }: { children: ReactNode }) => {
   throw foreverPromise;
 };
 
+type FrameHandle = number | ReturnType<typeof setTimeout>;
+
+const scheduleFrame = (callback: () => void): FrameHandle => {
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.requestAnimationFrame === 'function'
+  ) {
+    return window.requestAnimationFrame(() => {
+      callback();
+    });
+  }
+
+  return setTimeout(callback, 16);
+};
+
+const cancelFrame = (handle: FrameHandle | null) => {
+  if (handle === null) {
+    return;
+  }
+
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.cancelAnimationFrame === 'function' &&
+    typeof handle === 'number'
+  ) {
+    window.cancelAnimationFrame(handle);
+    return;
+  }
+
+  clearTimeout(handle as ReturnType<typeof setTimeout>);
+};
+
 const normalizeMatcher = (
   matcher?: KeyMatcher,
 ): ((key: string) => boolean) | null => {
@@ -115,6 +148,8 @@ export const KeepAlive = memo(
     ) => {
       const cacheRef = useRef(new LRUCache<string, CacheEntry>(maxCacheSize));
       const [renderRevision, bumpRevision] = useReducer(count => count + 1, 0);
+      const [displayActiveKey, setDisplayActiveKey] = useState(activeKey);
+      const frameHandleRef = useRef<FrameHandle | null>(null);
 
       const includeMatcher = useMemo(
         () => normalizeMatcher(include),
@@ -162,6 +197,49 @@ export const KeepAlive = memo(
       } else {
         cache.get(activeKey);
       }
+
+      useEffect(() => {
+        if (!shouldCacheActive) {
+          if (frameHandleRef.current !== null) {
+            cancelFrame(frameHandleRef.current);
+            frameHandleRef.current = null;
+          }
+
+          if (displayActiveKey !== activeKey) {
+            setDisplayActiveKey(activeKey);
+          }
+
+          return;
+        }
+
+        if (activeKey === displayActiveKey) {
+          return;
+        }
+
+        if (frameHandleRef.current !== null) {
+          cancelFrame(frameHandleRef.current);
+        }
+
+        frameHandleRef.current = scheduleFrame(() => {
+          frameHandleRef.current = null;
+          setDisplayActiveKey(activeKey);
+        });
+
+        return () => {
+          if (frameHandleRef.current !== null) {
+            cancelFrame(frameHandleRef.current);
+            frameHandleRef.current = null;
+          }
+        };
+      }, [activeKey, displayActiveKey, shouldCacheActive]);
+
+      useEffect(() => {
+        return () => {
+          if (frameHandleRef.current !== null) {
+            cancelFrame(frameHandleRef.current);
+          }
+        };
+      }, []);
 
       useEffect(() => {
         if (cacheRef.current.setCapacity(maxCacheSize)) {
@@ -304,7 +382,7 @@ export const KeepAlive = memo(
             continue;
           }
 
-          const isActive = key === activeKey;
+          const isActive = key === displayActiveKey;
 
           nodes.push(
             <Suspense key={`${key}:${entry.revision}`} fallback={null}>
@@ -318,12 +396,14 @@ export const KeepAlive = memo(
         }
 
         return nodes;
-      }, [activeKey, renderRevision, shouldCacheKey]);
+      }, [displayActiveKey, renderRevision, shouldCacheKey]);
 
       return (
         <>
           {rendered}
-          {!shouldCacheActive ? children : null}
+          {!shouldCacheActive && displayActiveKey === activeKey
+            ? children
+            : null}
         </>
       );
     },
