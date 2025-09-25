@@ -59,7 +59,7 @@
     ]
   },
   "simple-git-hooks": {
-    "pre-commit": "pnpx lint-staged",
+    "pre-commit": "pnpm lint-staged",
     "pre-push": "pnpm test:run"
   }
 }
