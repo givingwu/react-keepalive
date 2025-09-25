@@ -16,6 +16,9 @@ import { LRUCache } from '../lru-cache';
 
 type KeyMatcher = RegExp | ((key: string) => boolean);
 
+const getWindow = (): typeof window | undefined =>
+  typeof window === 'undefined' ? undefined : window;
+
 /**
  * KeepAlive 组件的 props
  */
@@ -26,9 +29,15 @@ export interface KeepAliveProps {
   maxCacheSize?: number;
   /** 卸载时是否清空缓存 */
   cleanOnUnmount?: boolean;
-  /** 仅缓存满足条件的 key */
+  /**
+   * 仅缓存满足条件的 key
+   * @example /ticket|order/
+   */
   include?: KeyMatcher;
-  /** 排除不需要缓存的 key */
+  /**
+   * 排除不需要缓存的 key
+   * @example key => key.startsWith('temp-')
+   */
   exclude?: KeyMatcher;
 }
 
@@ -90,11 +99,10 @@ const SuspenseOffscreen = ({ children }: { children: ReactNode }) => {
 type FrameHandle = number | ReturnType<typeof setTimeout>;
 
 const scheduleFrame = (callback: () => void): FrameHandle => {
-  if (
-    typeof window !== 'undefined' &&
-    typeof window.requestAnimationFrame === 'function'
-  ) {
-    return window.requestAnimationFrame(() => {
+  const w = getWindow();
+
+  if (w?.requestAnimationFrame) {
+    return w.requestAnimationFrame(() => {
       callback();
     });
   }
@@ -107,12 +115,10 @@ const cancelFrame = (handle: FrameHandle | null) => {
     return;
   }
 
-  if (
-    typeof window !== 'undefined' &&
-    typeof window.cancelAnimationFrame === 'function' &&
-    typeof handle === 'number'
-  ) {
-    window.cancelAnimationFrame(handle);
+  const w = getWindow();
+
+  if (typeof handle === 'number' && w?.cancelAnimationFrame) {
+    w.cancelAnimationFrame(handle);
     return;
   }
 
@@ -161,11 +167,14 @@ export const KeepAlive = memo(
       );
       const shouldCacheKey = useCallback(
         (key: string) => {
-          if (includeMatcher && !includeMatcher(key)) {
+          const passesInclude = includeMatcher ? includeMatcher(key) : true;
+          const blockedByExclude = excludeMatcher ? excludeMatcher(key) : false;
+
+          if (!passesInclude) {
             return false;
           }
 
-          if (excludeMatcher?.(key)) {
+          if (blockedByExclude) {
             return false;
           }
 
@@ -199,12 +208,14 @@ export const KeepAlive = memo(
       }
 
       useEffect(() => {
-        if (!shouldCacheActive) {
-          if (frameHandleRef.current !== null) {
-            cancelFrame(frameHandleRef.current);
-            frameHandleRef.current = null;
-          }
+        const pendingHandle = frameHandleRef.current;
 
+        if (pendingHandle !== null) {
+          cancelFrame(pendingHandle);
+          frameHandleRef.current = null;
+        }
+
+        if (!shouldCacheActive) {
           if (displayActiveKey !== activeKey) {
             setDisplayActiveKey(activeKey);
           }
@@ -214,10 +225,6 @@ export const KeepAlive = memo(
 
         if (activeKey === displayActiveKey) {
           return;
-        }
-
-        if (frameHandleRef.current !== null) {
-          cancelFrame(frameHandleRef.current);
         }
 
         frameHandleRef.current = scheduleFrame(() => {
@@ -237,6 +244,7 @@ export const KeepAlive = memo(
         return () => {
           if (frameHandleRef.current !== null) {
             cancelFrame(frameHandleRef.current);
+            frameHandleRef.current = null;
           }
         };
       }, []);
