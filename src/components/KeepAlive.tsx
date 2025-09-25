@@ -10,8 +10,14 @@ import {
   useMemo,
   useReducer,
   useRef,
+  useState,
 } from 'react';
 import { LRUCache } from '../lru-cache';
+
+type KeyMatcher = RegExp | ((key: string) => boolean);
+
+const getWindow = (): typeof window | undefined =>
+  typeof window === 'undefined' ? undefined : window;
 
 /**
  * KeepAlive 组件的 props
@@ -23,6 +29,16 @@ export interface KeepAliveProps {
   maxCacheSize?: number;
   /** 卸载时是否清空缓存 */
   cleanOnUnmount?: boolean;
+  /**
+   * 仅缓存满足条件的 key
+   * @example /ticket|order/
+   */
+  include?: KeyMatcher;
+  /**
+   * 排除不需要缓存的 key
+   * @example key => key.startsWith('temp-')
+   */
+  exclude?: KeyMatcher;
 }
 
 /**
@@ -80,19 +96,102 @@ const SuspenseOffscreen = ({ children }: { children: ReactNode }) => {
   throw foreverPromise;
 };
 
+type FrameHandle = number | ReturnType<typeof setTimeout>;
+
+const scheduleFrame = (callback: () => void): FrameHandle => {
+  const w = getWindow();
+
+  if (w?.requestAnimationFrame) {
+    return w.requestAnimationFrame(() => {
+      callback();
+    });
+  }
+
+  return setTimeout(callback, 16);
+};
+
+const cancelFrame = (handle: FrameHandle | null) => {
+  if (handle === null) {
+    return;
+  }
+
+  const w = getWindow();
+
+  if (typeof handle === 'number' && w?.cancelAnimationFrame) {
+    w.cancelAnimationFrame(handle);
+    return;
+  }
+
+  clearTimeout(handle as ReturnType<typeof setTimeout>);
+};
+
+const normalizeMatcher = (
+  matcher?: KeyMatcher,
+): ((key: string) => boolean) | null => {
+  if (!matcher) {
+    return null;
+  }
+
+  if (typeof matcher === 'function') {
+    return matcher;
+  }
+
+  return key => matcher.test(key);
+};
+
 export const KeepAlive = memo(
   forwardRef<KeepAliveRef, PropsWithChildren<KeepAliveProps>>(
     (
-      { activeKey, children, maxCacheSize = 10, cleanOnUnmount = true },
+      {
+        activeKey,
+        children,
+        maxCacheSize = 10,
+        cleanOnUnmount = true,
+        include,
+        exclude,
+      },
       ref,
     ) => {
       const cacheRef = useRef(new LRUCache<string, CacheEntry>(maxCacheSize));
       const [renderRevision, bumpRevision] = useReducer(count => count + 1, 0);
+      const [displayActiveKey, setDisplayActiveKey] = useState(activeKey);
+      const frameHandleRef = useRef<FrameHandle | null>(null);
 
+      const includeMatcher = useMemo(
+        () => normalizeMatcher(include),
+        [include],
+      );
+      const excludeMatcher = useMemo(
+        () => normalizeMatcher(exclude),
+        [exclude],
+      );
+      const shouldCacheKey = useCallback(
+        (key: string) => {
+          const passesInclude = includeMatcher ? includeMatcher(key) : true;
+          const blockedByExclude = excludeMatcher ? excludeMatcher(key) : false;
+
+          if (!passesInclude) {
+            return false;
+          }
+
+          if (blockedByExclude) {
+            return false;
+          }
+
+          return true;
+        },
+        [excludeMatcher, includeMatcher],
+      );
+
+      const shouldCacheActive = shouldCacheKey(activeKey);
       const cache = cacheRef.current;
       const cachedEntry = cache.peek(activeKey);
 
-      if (!cachedEntry) {
+      if (!shouldCacheActive) {
+        if (cachedEntry) {
+          cache.delete(activeKey);
+        }
+      } else if (!cachedEntry) {
         cache.set(activeKey, {
           key: activeKey,
           node: children,
@@ -107,6 +206,48 @@ export const KeepAlive = memo(
       } else {
         cache.get(activeKey);
       }
+
+      useEffect(() => {
+        const pendingHandle = frameHandleRef.current;
+
+        if (pendingHandle !== null) {
+          cancelFrame(pendingHandle);
+          frameHandleRef.current = null;
+        }
+
+        if (!shouldCacheActive) {
+          if (displayActiveKey !== activeKey) {
+            setDisplayActiveKey(activeKey);
+          }
+
+          return;
+        }
+
+        if (activeKey === displayActiveKey) {
+          return;
+        }
+
+        frameHandleRef.current = scheduleFrame(() => {
+          frameHandleRef.current = null;
+          setDisplayActiveKey(activeKey);
+        });
+
+        return () => {
+          if (frameHandleRef.current !== null) {
+            cancelFrame(frameHandleRef.current);
+            frameHandleRef.current = null;
+          }
+        };
+      }, [activeKey, displayActiveKey, shouldCacheActive]);
+
+      useEffect(() => {
+        return () => {
+          if (frameHandleRef.current !== null) {
+            cancelFrame(frameHandleRef.current);
+            frameHandleRef.current = null;
+          }
+        };
+      }, []);
 
       useEffect(() => {
         if (cacheRef.current.setCapacity(maxCacheSize)) {
@@ -126,6 +267,12 @@ export const KeepAlive = memo(
         (key?: string) => {
           const target = key ?? activeKey;
           const cacheInstance = cacheRef.current;
+
+          if (!shouldCacheKey(target)) {
+            cacheInstance.delete(target);
+            return;
+          }
+
           const entry = cacheInstance.peek(target);
 
           if (!entry) {
@@ -139,7 +286,7 @@ export const KeepAlive = memo(
           });
           bumpRevision();
         },
-        [activeKey],
+        [activeKey, shouldCacheKey],
       );
 
       const destroy = useCallback(
@@ -234,10 +381,16 @@ export const KeepAlive = memo(
       // biome-ignore lint/correctness/useExhaustiveDependencies: <we need to rerender when revision changes>
       const rendered = useMemo(() => {
         const nodes: ReactNode[] = [];
-        const entries = Array.from(cacheRef.current.entries());
+        const cacheInstance = cacheRef.current;
+        const entries = Array.from(cacheInstance.entries());
 
         for (const [key, entry] of entries) {
-          const isActive = key === activeKey;
+          if (!shouldCacheKey(key)) {
+            cacheInstance.delete(key);
+            continue;
+          }
+
+          const isActive = key === displayActiveKey;
 
           nodes.push(
             <Suspense key={`${key}:${entry.revision}`} fallback={null}>
@@ -251,15 +404,24 @@ export const KeepAlive = memo(
         }
 
         return nodes;
-      }, [activeKey, renderRevision]);
+      }, [displayActiveKey, renderRevision, shouldCacheKey]);
 
-      return <>{rendered}</>;
+      return (
+        <>
+          {rendered}
+          {!shouldCacheActive && displayActiveKey === activeKey
+            ? children
+            : null}
+        </>
+      );
     },
   ),
   (prev, next) =>
     prev.activeKey === next.activeKey &&
     prev.maxCacheSize === next.maxCacheSize &&
     prev.cleanOnUnmount === next.cleanOnUnmount &&
+    prev.include === next.include &&
+    prev.exclude === next.exclude &&
     prev.children === next.children,
 );
 
