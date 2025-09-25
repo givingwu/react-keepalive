@@ -20,7 +20,7 @@
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "prepare": "simple-git-hooks",
-    "prepublishOnly": "pnpm test:run && pnpm build",
+    "prepublishOnly": "pnpm test:run && pnpm build && pnpm version patch",
     "lint": "biome check"
   },
   "devDependencies": {
