@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
-import { useRef } from 'react';
+import { createRef, useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { KeepAlive, type KeepAliveRef } from '../../src/components/KeepAlive';
 
@@ -152,5 +152,157 @@ describe('KeepAlive', () => {
     expect(screen.getByText('Content for key1')).toBeInTheDocument();
 
     vi.useRealTimers();
+  });
+
+  it('should only cache keys matching the include matcher', () => {
+    const includeMatcher = /^keep/;
+    const ref = createRef<KeepAliveRef>();
+
+    const { rerender } = render(
+      <KeepAlive activeKey="keep-1" include={includeMatcher} ref={ref}>
+        <TestComponent text="Content keep-1" />
+      </KeepAlive>,
+    );
+
+    expect(ref.current).toBeTruthy();
+    expect(ref.current?.isCached('keep-1')).toBe(true);
+
+    act(() => {
+      rerender(
+        <KeepAlive activeKey="skip-1" include={includeMatcher} ref={ref}>
+          <TestComponent text="Content skip-1" />
+        </KeepAlive>,
+      );
+    });
+
+    expect(screen.getByText('Content skip-1')).toBeInTheDocument();
+    expect(ref.current?.isCached('skip-1')).toBe(false);
+    expect(ref.current?.getCacheKeys()).toContain('keep-1');
+
+    act(() => {
+      rerender(
+        <KeepAlive activeKey="keep-2" include={includeMatcher} ref={ref}>
+          <TestComponent text="Content keep-2" />
+        </KeepAlive>,
+      );
+    });
+
+    expect(ref.current?.isCached('keep-2')).toBe(true);
+  });
+
+  it('should skip caching when key matches the exclude matcher', () => {
+    const excludeMatcher = /ignore/;
+    const ref = createRef<KeepAliveRef>();
+
+    const { rerender } = render(
+      <KeepAlive activeKey="cache-me" exclude={excludeMatcher} ref={ref}>
+        <TestComponent text="Cache me" />
+      </KeepAlive>,
+    );
+
+    expect(ref.current).toBeTruthy();
+    expect(ref.current?.isCached('cache-me')).toBe(true);
+
+    act(() => {
+      rerender(
+        <KeepAlive activeKey="ignore-me" exclude={excludeMatcher} ref={ref}>
+          <TestComponent text="Ignore me" />
+        </KeepAlive>,
+      );
+    });
+
+    expect(screen.getByText('Ignore me')).toBeInTheDocument();
+    expect(ref.current?.isCached('ignore-me')).toBe(false);
+    expect(ref.current?.getCacheKeys()).not.toContain('ignore-me');
+    expect(ref.current?.getCacheKeys()).toContain('cache-me');
+  });
+
+  it('should prioritise include when both include and exclude matchers are provided', () => {
+    const includeMatcher = /^app-/;
+    const excludeMatcher = /-tmp$/;
+    const ref = createRef<KeepAliveRef>();
+
+    const { rerender } = render(
+      <KeepAlive
+        activeKey="app-home"
+        include={includeMatcher}
+        exclude={excludeMatcher}
+        ref={ref}
+      >
+        <TestComponent text="Home" />
+      </KeepAlive>,
+    );
+
+    expect(ref.current?.isCached('app-home')).toBe(true);
+
+    act(() => {
+      rerender(
+        <KeepAlive
+          activeKey="app-settings"
+          include={includeMatcher}
+          exclude={excludeMatcher}
+          ref={ref}
+        >
+          <TestComponent text="Settings" />
+        </KeepAlive>,
+      );
+    });
+
+    expect(ref.current?.isCached('app-settings')).toBe(true);
+
+    act(() => {
+      rerender(
+        <KeepAlive
+          activeKey="app-settings-tmp"
+          include={includeMatcher}
+          exclude={excludeMatcher}
+          ref={ref}
+        >
+          <TestComponent text="Settings tmp" />
+        </KeepAlive>,
+      );
+    });
+
+    expect(screen.getByText('Settings tmp')).toBeInTheDocument();
+    expect(ref.current?.isCached('app-settings-tmp')).toBe(false);
+    expect(ref.current?.getCacheKeys()).toContain('app-home');
+    expect(ref.current?.getCacheKeys()).toContain('app-settings');
+  });
+
+  it('should avoid caching when include matcher rejects even if exclude allows', () => {
+    const includeMatcher = /^keep-/;
+    const excludeMatcher = /^skip-/;
+    const ref = createRef<KeepAliveRef>();
+
+    const { rerender } = render(
+      <KeepAlive
+        activeKey="keep-alpha"
+        include={includeMatcher}
+        exclude={excludeMatcher}
+        ref={ref}
+      >
+        <TestComponent text="Keep alpha" />
+      </KeepAlive>,
+    );
+
+    expect(ref.current?.isCached('keep-alpha')).toBe(true);
+
+    act(() => {
+      rerender(
+        <KeepAlive
+          activeKey="skip-beta"
+          include={includeMatcher}
+          exclude={excludeMatcher}
+          ref={ref}
+        >
+          <TestComponent text="Skip beta" />
+        </KeepAlive>,
+      );
+    });
+
+    expect(screen.getByText('Skip beta')).toBeInTheDocument();
+    expect(ref.current?.isCached('skip-beta')).toBe(false);
+    expect(ref.current?.getCacheKeys()).not.toContain('skip-beta');
+    expect(ref.current?.getCacheKeys()).toContain('keep-alpha');
   });
 });

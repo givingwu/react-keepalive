@@ -13,6 +13,8 @@ import {
 } from 'react';
 import { LRUCache } from '../lru-cache';
 
+type KeyMatcher = RegExp | ((key: string) => boolean);
+
 /**
  * KeepAlive 组件的 props
  */
@@ -23,6 +25,10 @@ export interface KeepAliveProps {
   maxCacheSize?: number;
   /** 卸载时是否清空缓存 */
   cleanOnUnmount?: boolean;
+  /** 仅缓存满足条件的 key */
+  include?: KeyMatcher;
+  /** 排除不需要缓存的 key */
+  exclude?: KeyMatcher;
 }
 
 /**
@@ -80,19 +86,68 @@ const SuspenseOffscreen = ({ children }: { children: ReactNode }) => {
   throw foreverPromise;
 };
 
+const normalizeMatcher = (
+  matcher?: KeyMatcher,
+): ((key: string) => boolean) | null => {
+  if (!matcher) {
+    return null;
+  }
+
+  if (typeof matcher === 'function') {
+    return matcher;
+  }
+
+  return key => matcher.test(key);
+};
+
 export const KeepAlive = memo(
   forwardRef<KeepAliveRef, PropsWithChildren<KeepAliveProps>>(
     (
-      { activeKey, children, maxCacheSize = 10, cleanOnUnmount = true },
+      {
+        activeKey,
+        children,
+        maxCacheSize = 10,
+        cleanOnUnmount = true,
+        include,
+        exclude,
+      },
       ref,
     ) => {
       const cacheRef = useRef(new LRUCache<string, CacheEntry>(maxCacheSize));
       const [renderRevision, bumpRevision] = useReducer(count => count + 1, 0);
 
+      const includeMatcher = useMemo(
+        () => normalizeMatcher(include),
+        [include],
+      );
+      const excludeMatcher = useMemo(
+        () => normalizeMatcher(exclude),
+        [exclude],
+      );
+      const shouldCacheKey = useCallback(
+        (key: string) => {
+          if (includeMatcher && !includeMatcher(key)) {
+            return false;
+          }
+
+          if (excludeMatcher?.(key)) {
+            return false;
+          }
+
+          return true;
+        },
+        [excludeMatcher, includeMatcher],
+      );
+
+      const shouldCacheActive = shouldCacheKey(activeKey);
       const cache = cacheRef.current;
       const cachedEntry = cache.peek(activeKey);
 
-      if (!cachedEntry) {
+      if (!shouldCacheActive) {
+        if (cachedEntry) {
+          cache.delete(activeKey);
+        }
+      } else if (!cachedEntry) {
         cache.set(activeKey, {
           key: activeKey,
           node: children,
@@ -126,6 +181,12 @@ export const KeepAlive = memo(
         (key?: string) => {
           const target = key ?? activeKey;
           const cacheInstance = cacheRef.current;
+
+          if (!shouldCacheKey(target)) {
+            cacheInstance.delete(target);
+            return;
+          }
+
           const entry = cacheInstance.peek(target);
 
           if (!entry) {
@@ -139,7 +200,7 @@ export const KeepAlive = memo(
           });
           bumpRevision();
         },
-        [activeKey],
+        [activeKey, shouldCacheKey],
       );
 
       const destroy = useCallback(
@@ -234,9 +295,15 @@ export const KeepAlive = memo(
       // biome-ignore lint/correctness/useExhaustiveDependencies: <we need to rerender when revision changes>
       const rendered = useMemo(() => {
         const nodes: ReactNode[] = [];
-        const entries = Array.from(cacheRef.current.entries());
+        const cacheInstance = cacheRef.current;
+        const entries = Array.from(cacheInstance.entries());
 
         for (const [key, entry] of entries) {
+          if (!shouldCacheKey(key)) {
+            cacheInstance.delete(key);
+            continue;
+          }
+
           const isActive = key === activeKey;
 
           nodes.push(
@@ -251,15 +318,22 @@ export const KeepAlive = memo(
         }
 
         return nodes;
-      }, [activeKey, renderRevision]);
+      }, [activeKey, renderRevision, shouldCacheKey]);
 
-      return <>{rendered}</>;
+      return (
+        <>
+          {rendered}
+          {!shouldCacheActive ? children : null}
+        </>
+      );
     },
   ),
   (prev, next) =>
     prev.activeKey === next.activeKey &&
     prev.maxCacheSize === next.maxCacheSize &&
     prev.cleanOnUnmount === next.cleanOnUnmount &&
+    prev.include === next.include &&
+    prev.exclude === next.exclude &&
     prev.children === next.children,
 );
 
