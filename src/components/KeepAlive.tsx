@@ -250,7 +250,8 @@ export const KeepAlive = memo(
       }, []);
 
       useEffect(() => {
-        if (cacheRef.current.setCapacity(maxCacheSize)) {
+        if (maxCacheSize !== cacheRef.current.getCapacity()) {
+          cacheRef.current.setCapacity(maxCacheSize);
           bumpRevision();
         }
       }, [maxCacheSize]);
