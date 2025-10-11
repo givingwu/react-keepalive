@@ -15,9 +15,13 @@ import {
 import { LRUCache } from '../lru-cache';
 
 type KeyMatcher = RegExp | ((key: string) => boolean);
+type TFunction = (...args: unknown[]) => unknown;
 
-const getWindow = (): typeof window | undefined =>
-  typeof window === 'undefined' ? undefined : window;
+const nextTick = (task: TFunction) => {
+  if ('function' === typeof queueMicrotask) queueMicrotask(task);
+  else if ('undefined' !== typeof Promise) Promise.resolve().then(task);
+  else setTimeout(task, 0);
+};
 
 /**
  * KeepAlive 组件的 props
@@ -96,35 +100,6 @@ const SuspenseOffscreen = ({ children }: { children: ReactNode }) => {
   throw foreverPromise;
 };
 
-type FrameHandle = number | ReturnType<typeof setTimeout>;
-
-const scheduleFrame = (callback: () => void): FrameHandle => {
-  const w = getWindow();
-
-  if (w?.requestAnimationFrame) {
-    return w.requestAnimationFrame(() => {
-      callback();
-    });
-  }
-
-  return setTimeout(callback, 16);
-};
-
-const cancelFrame = (handle: FrameHandle | null) => {
-  if (handle === null) {
-    return;
-  }
-
-  const w = getWindow();
-
-  if (typeof handle === 'number' && w?.cancelAnimationFrame) {
-    w.cancelAnimationFrame(handle);
-    return;
-  }
-
-  clearTimeout(handle as ReturnType<typeof setTimeout>);
-};
-
 const normalizeMatcher = (
   matcher?: KeyMatcher,
 ): ((key: string) => boolean) | null => {
@@ -153,9 +128,9 @@ export const KeepAlive = memo(
       ref,
     ) => {
       const cacheRef = useRef(new LRUCache<string, CacheEntry>(maxCacheSize));
+      const disabledKeysRef = useRef(new Set<string>());
       const [renderRevision, bumpRevision] = useReducer(count => count + 1, 0);
       const [displayActiveKey, setDisplayActiveKey] = useState(activeKey);
-      const frameHandleRef = useRef<FrameHandle | null>(null);
 
       const includeMatcher = useMemo(
         () => normalizeMatcher(include),
@@ -167,6 +142,10 @@ export const KeepAlive = memo(
       );
       const shouldCacheKey = useCallback(
         (key: string) => {
+          if (disabledKeysRef.current.has(key)) {
+            return false;
+          }
+
           const passesInclude = includeMatcher ? includeMatcher(key) : true;
           const blockedByExclude = excludeMatcher ? excludeMatcher(key) : false;
 
@@ -208,46 +187,24 @@ export const KeepAlive = memo(
       }
 
       useEffect(() => {
-        const pendingHandle = frameHandleRef.current;
-
-        if (pendingHandle !== null) {
-          cancelFrame(pendingHandle);
-          frameHandleRef.current = null;
-        }
-
-        if (!shouldCacheActive) {
-          if (displayActiveKey !== activeKey) {
-            setDisplayActiveKey(activeKey);
-          }
-
-          return;
-        }
-
-        if (activeKey === displayActiveKey) {
-          return;
-        }
-
-        frameHandleRef.current = scheduleFrame(() => {
-          frameHandleRef.current = null;
+        if (displayActiveKey !== activeKey) {
           setDisplayActiveKey(activeKey);
-        });
-
-        return () => {
-          if (frameHandleRef.current !== null) {
-            cancelFrame(frameHandleRef.current);
-            frameHandleRef.current = null;
-          }
-        };
-      }, [activeKey, displayActiveKey, shouldCacheActive]);
+        }
+      }, [activeKey, displayActiveKey]);
 
       useEffect(() => {
-        return () => {
-          if (frameHandleRef.current !== null) {
-            cancelFrame(frameHandleRef.current);
-            frameHandleRef.current = null;
+        const disabledKeys = disabledKeysRef.current;
+
+        if (disabledKeys.size === 0) {
+          return;
+        }
+
+        for (const key of Array.from(disabledKeys)) {
+          if (key !== activeKey) {
+            disabledKeys.delete(key);
           }
-        };
-      }, []);
+        }
+      }, [activeKey]);
 
       useEffect(() => {
         if (maxCacheSize !== cacheRef.current.getCapacity()) {
@@ -261,6 +218,7 @@ export const KeepAlive = memo(
           if (cleanOnUnmount) {
             cacheRef.current.clear();
           }
+          disabledKeysRef.current.clear();
         };
       }, [cleanOnUnmount]);
 
@@ -269,14 +227,21 @@ export const KeepAlive = memo(
           const target = key ?? activeKey;
           const cacheInstance = cacheRef.current;
 
+          disabledKeysRef.current.delete(target);
+
           if (!shouldCacheKey(target)) {
-            cacheInstance.delete(target);
+            if (cacheInstance.delete(target)) {
+              bumpRevision();
+            }
             return;
           }
 
           const entry = cacheInstance.peek(target);
 
           if (!entry) {
+            if (target === activeKey) {
+              bumpRevision();
+            }
             return;
           }
 
@@ -292,59 +257,69 @@ export const KeepAlive = memo(
 
       const destroy = useCallback(
         (key?: string | string[]) => {
-          const cacheInstance = cacheRef.current;
+          nextTick(() => {
+            const cacheInstance = cacheRef.current;
 
-          if (typeof key === 'undefined') {
-            if (cacheInstance.delete(activeKey)) {
+            if (typeof key === 'undefined') {
+              cacheInstance.delete(activeKey);
+              disabledKeysRef.current.add(activeKey);
               bumpRevision();
+              return;
             }
 
-            return;
-          }
+            const targets = Array.isArray(key) ? key : [key];
+            let touched = false;
+            let disabledActive = false;
 
-          const targets = Array.isArray(key) ? key : [key];
-          let touched = false;
+            targets.forEach(item => {
+              touched = cacheInstance.delete(item) || touched;
+              if (item === activeKey) {
+                disabledActive = true;
+                disabledKeysRef.current.add(item);
+              }
+            });
 
-          targets.forEach(item => {
-            touched = cacheInstance.delete(item) || touched;
+            if (touched || disabledActive) {
+              bumpRevision();
+            }
           });
-
-          if (touched) {
-            bumpRevision();
-          }
         },
         [activeKey],
       );
 
       const destroyOther = useCallback(
         (key?: string) => {
-          const cacheInstance = cacheRef.current;
-          const keys = Array.from(cacheInstance.keysIterable());
-          const target = key ?? activeKey;
-          let touched = false;
+          nextTick(() => {
+            const cacheInstance = cacheRef.current;
+            const keys = Array.from(cacheInstance.keysIterable());
+            const target = key ?? activeKey;
+            let touched = false;
 
-          for (const existingKey of keys) {
-            if (existingKey !== target) {
-              cacheInstance.delete(existingKey);
-              touched = true;
+            for (const existingKey of keys) {
+              if (existingKey !== target) {
+                cacheInstance.delete(existingKey);
+                touched = true;
+              }
             }
-          }
 
-          if (touched) {
-            bumpRevision();
-          }
+            if (touched) {
+              bumpRevision();
+            }
+          });
         },
         [activeKey],
       );
 
       const destroyAll = useCallback(() => {
-        const cacheInstance = cacheRef.current;
+        nextTick(() => {
+          const cacheInstance = cacheRef.current;
 
-        if (cacheInstance.size() > 0) {
           cacheInstance.clear();
+          disabledKeysRef.current.clear();
+          disabledKeysRef.current.add(activeKey);
           bumpRevision();
-        }
-      }, []);
+        });
+      }, [activeKey]);
 
       const isCached = useCallback(
         (key?: string) => {
@@ -417,13 +392,6 @@ export const KeepAlive = memo(
       );
     },
   ),
-  (prev, next) =>
-    prev.activeKey === next.activeKey &&
-    prev.maxCacheSize === next.maxCacheSize &&
-    prev.cleanOnUnmount === next.cleanOnUnmount &&
-    prev.include === next.include &&
-    prev.exclude === next.exclude &&
-    prev.children === next.children,
 );
 
 KeepAlive.displayName = 'KeepAlive';

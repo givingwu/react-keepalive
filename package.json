@@ -1,6 +1,6 @@
 {
   "name": "@feoe/react-keepalive",
-  "version": "0.0.11",
+  "version": "0.0.8",
   "type": "module",
   "exports": {
     ".": {
@@ -15,6 +15,9 @@
   "scripts": {
     "build": "rslib build",
     "dev": "rslib build --watch",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs",
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:run": "vitest run",
@@ -38,6 +41,7 @@
     "@vitest/ui": "^3.2.4",
     "happy-dom": "^18.0.1",
     "jsdom": "^26.1.0",
+    "vitepress": "^1.4.0",
     "lint-staged": "^16.2.0",
     "react-router-dom": "^7.6.3",
     "simple-git-hooks": "^2.13.0",

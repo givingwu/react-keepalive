@@ -99,6 +99,51 @@ describe('KeepAlive', () => {
     expect(screen.getByText('Content for key3')).toBeInTheDocument();
   });
 
+  it('should not re-cache destroyed key during rapid remounts', async () => {
+    const ref = createRef<KeepAliveRef>();
+
+    const { rerender } = render(
+      <KeepAlive activeKey="panel-a" ref={ref}>
+        <TestComponent text="Panel A - initial" />
+      </KeepAlive>,
+    );
+
+    expect(ref.current).toBeTruthy();
+    await flushAnimationFrame();
+    expect(ref.current?.getCacheKeys()).toEqual(['panel-a']);
+
+    await act(async () => {
+      ref.current?.destroy('panel-a');
+      await Promise.resolve();
+    });
+
+    await flushAnimationFrame();
+    expect(ref.current?.getCacheSize()).toBe(0);
+
+    act(() => {
+      rerender(
+        <KeepAlive activeKey="panel-a" ref={ref}>
+          <TestComponent text="Panel A - remount" />
+        </KeepAlive>,
+      );
+    });
+
+    await flushAnimationFrame();
+    expect(screen.getByText('Panel A - remount')).toBeInTheDocument();
+    expect(ref.current?.getCacheSize()).toBe(0);
+
+    act(() => {
+      rerender(
+        <KeepAlive activeKey="panel-b" ref={ref}>
+          <TestComponent text="Panel B" />
+        </KeepAlive>,
+      );
+    });
+
+    await flushAnimationFrame();
+    expect(ref.current?.getCacheKeys()).toEqual(['panel-b']);
+  });
+
   it('should handle cleanOnUnmount prop', () => {
     const { unmount } = render(
       <KeepAlive activeKey="test-key" cleanOnUnmount={true}>
@@ -325,106 +370,6 @@ describe('KeepAlive', () => {
     expect(ref.current?.isCached('skip-beta')).toBe(false);
     expect(ref.current?.getCacheKeys()).not.toContain('skip-beta');
     expect(ref.current?.getCacheKeys()).toContain('keep-alpha');
-  });
-
-  it('should throttle rapid activeKey changes to the next animation frame', () => {
-    const originalRaf = window.requestAnimationFrame;
-    const originalCancel = window.cancelAnimationFrame;
-
-    if (!originalRaf) {
-      Object.defineProperty(window, 'requestAnimationFrame', {
-        configurable: true,
-        writable: true,
-        value: (callback: FrameRequestCallback) =>
-          window.setTimeout(() => callback(performance.now?.() ?? 0), 16),
-      });
-    }
-
-    if (!originalCancel) {
-      Object.defineProperty(window, 'cancelAnimationFrame', {
-        configurable: true,
-        writable: true,
-        value: (handle: number) => window.clearTimeout(handle),
-      });
-    }
-
-    const callbacks: FrameRequestCallback[] = [];
-    const rafSpy = vi
-      .spyOn(window, 'requestAnimationFrame')
-      .mockImplementation(callback => {
-        callbacks.push(callback);
-        return callbacks.length;
-      });
-    const cancelSpy = vi
-      .spyOn(window, 'cancelAnimationFrame')
-      .mockImplementation(id => {
-        const index = id - 1;
-        if (callbacks[index]) {
-          callbacks[index] = () => {
-            /* cleared */
-          };
-        }
-      });
-
-    const { rerender } = render(
-      <KeepAlive activeKey="frame-1">
-        <TestComponent text="Frame 1" />
-      </KeepAlive>,
-    );
-
-    expect(screen.getByText('Frame 1')).toBeInTheDocument();
-
-    act(() => {
-      rerender(
-        <KeepAlive activeKey="frame-2">
-          <TestComponent text="Frame 2" />
-        </KeepAlive>,
-      );
-    });
-
-    expect(callbacks.length).toBe(1);
-
-    act(() => {
-      rerender(
-        <KeepAlive activeKey="frame-3">
-          <TestComponent text="Frame 3" />
-        </KeepAlive>,
-      );
-    });
-
-    expect(callbacks.length).toBe(2);
-    expect(cancelSpy).toHaveBeenCalledTimes(1);
-
-    act(() => {
-      rerender(
-        <KeepAlive activeKey="frame-4">
-          <TestComponent text="Frame 4" />
-        </KeepAlive>,
-      );
-    });
-
-    expect(callbacks.length).toBe(3);
-    expect(screen.getByText('Frame 1')).toBeInTheDocument();
-
-    act(() => {
-      const lastCallback = callbacks.at(-1);
-      lastCallback?.(performance.now?.() ?? 0);
-    });
-
-    expect(screen.getByText('Frame 4')).toBeInTheDocument();
-    expect(rafSpy).toHaveBeenCalled();
-    expect(cancelSpy).toHaveBeenCalledTimes(2);
-
-    rafSpy.mockRestore();
-    cancelSpy.mockRestore();
-
-    if (!originalRaf) {
-      delete (window as Partial<typeof window>).requestAnimationFrame;
-    }
-
-    if (!originalCancel) {
-      delete (window as Partial<typeof window>).cancelAnimationFrame;
-    }
   });
 
   it('should update immediately when the new activeKey is not cached', () => {

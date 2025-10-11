@@ -8,7 +8,7 @@ import { KeepAliveOutlet, type KeepAliveRef } from '@feoe/react-keepalive';
 import { useWhyDidYouUpdate } from 'ahooks';
 import { memo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PerformanceMonitoringLayout } from '@/components/Performance';
+// import { PerformanceMonitoringLayout } from '@/components/Performance';
 import Tabs from '@/components/Tabs';
 import { TabsKeepAliveProvider } from '@/components/Tabs/Context';
 import defaultProps from './defaultProps';
@@ -74,12 +74,12 @@ export default memo(function RootLayout() {
         </div>
       )}
     >
-      <PerformanceMonitoringLayout>
-        <TabsKeepAliveProvider keepAliveRef={aliveRef}>
-          <Tabs />
-          <KeepAliveOutlet keepAliveRef={aliveRef} maxCacheSize={5} />
-        </TabsKeepAliveProvider>
-      </PerformanceMonitoringLayout>
+      {/* <PerformanceMonitoringLayout> */}
+      <TabsKeepAliveProvider keepAliveRef={aliveRef}>
+        <Tabs />
+        <KeepAliveOutlet keepAliveRef={aliveRef} maxCacheSize={5} />
+      </TabsKeepAliveProvider>
+      {/* </PerformanceMonitoringLayout> */}
     </ProLayout>
   );
 });
