@@ -34,7 +34,9 @@
       "!**/dist/**/*",
       "!**/@mf-types/**/*",
       "!**/src/routes-type.ts",
-      "!**/src/routes.tsx"
+      "!**/src/routes.tsx",
+      "!**/examples/**/*",
+      "!**/tests/**/*"
     ]
   }
 }
