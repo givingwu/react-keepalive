@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react';
-import { useRef } from 'react';
+import { type DependencyList, type ReactNode, useRef } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KeepAlive, type KeepAliveRef } from '../../src/components/KeepAlive';
@@ -11,8 +11,8 @@ const TestComponent = ({
   onActivated,
   deps,
 }: {
-  onActivated: () => (() => void) | void;
-  deps?: any[];
+  onActivated: () => (() => void) | undefined;
+  deps?: DependencyList;
 }) => {
   useActiveEffect(() => {
     const onDeactivated = onActivated();
@@ -33,7 +33,7 @@ const Wrapper = ({
   initialPath,
   activeKey,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   initialPath: string;
   activeKey: string;
 }) => {
@@ -55,7 +55,7 @@ const TestWrapper = ({
   onActivated,
 }: {
   activeKey: string;
-  onActivated: () => (() => void) | void;
+  onActivated: () => (() => void) | undefined;
 }) => (
   <Wrapper initialPath="/test" activeKey={activeKey}>
     <TestComponent onActivated={onActivated} />

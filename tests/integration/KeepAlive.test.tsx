@@ -1,3 +1,4 @@
+/** biome-ignore-all lint/suspicious/noExplicitAny: <it just for testing> */
 import { act, render, screen } from '@testing-library/react';
 import { createRef, useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -163,7 +164,11 @@ describe('KeepAlive', () => {
 
     // 测试 requestIdleCallback 不存在的情况
     const originalRequestIdleCallback = window.requestIdleCallback;
-    delete (window as any).requestIdleCallback;
+    const windowWithIdleCallback = window as Window & {
+      requestIdleCallback?: typeof originalRequestIdleCallback;
+    };
+    // @ts-expect-error
+    delete windowWithIdleCallback.requestIdleCallback;
 
     // 这里我们导入 idleTask 函数进行测试
     // 由于 idleTask 是从 KeepAlive 导出的，我们需要模拟它的行为
@@ -183,7 +188,7 @@ describe('KeepAlive', () => {
     //
     //
     if (originalRequestIdleCallback) {
-      window.requestIdleCallback = originalRequestIdleCallback;
+      windowWithIdleCallback.requestIdleCallback = originalRequestIdleCallback;
     }
 
     vi.useRealTimers();
