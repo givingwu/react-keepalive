@@ -186,7 +186,8 @@ export const KeepAlive = memo(
         cache.set(activeKey, {
           key: activeKey,
           node: children,
-          revision: cachedEntry.revision + 1,
+          // Keep revision stable so we do not force remounts when only props change.
+          revision: cachedEntry.revision,
         });
         cacheRevisionRef.current += 1;
       } else {

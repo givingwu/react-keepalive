@@ -127,26 +127,31 @@ describe('useActiveEffect', () => {
 
     activatedSpy.mockReturnValue(cleanupSpy);
 
+    // 激活 test
     const { rerender } = render(
       <TestWrapper activeKey="/test" onActivated={activatedSpy} />,
     );
 
+    // 执行 timer
     act(() => {
       vi.runAllTimers();
     });
 
+    // activatedSpy 应该被执行 1 次
     expect(activatedSpy).toHaveBeenCalledTimes(1);
 
-    // 失活
+    // 失活 test
     rerender(<TestWrapper activeKey="/other" onActivated={activatedSpy} />);
 
-    // 失活
+    // 执行 timer
     act(() => {
       vi.runAllTimers();
     });
 
+    // 所以 cleanupSpy 应该被执行 1 次
     expect(cleanupSpy).toHaveBeenCalledTimes(1);
 
+    // 再次渲染 / test
     rerender(<TestWrapper activeKey="/test" onActivated={activatedSpy} />);
 
     // 重新激活
@@ -154,7 +159,7 @@ describe('useActiveEffect', () => {
       vi.runAllTimers();
     });
 
-    expect(activatedSpy).toHaveBeenCalledTimes(4);
+    expect(activatedSpy).toHaveBeenCalledTimes(3);
   });
 
   it('It should call the callback again when the dependencies change', () => {
