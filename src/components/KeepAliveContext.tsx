@@ -11,9 +11,11 @@ import {
 } from 'react';
 import type { KeepAliveRef } from './KeepAlive';
 
+export type KeepAliveContextRef = RefObject<KeepAliveRef | null>;
+
 export interface IKeepAliveContext {
   activeKey: string;
-  keepAliveRef: RefObject<KeepAliveRef>;
+  keepAliveRef: KeepAliveContextRef;
   // 注册/注销回调函数
   registerActivatedCallback: (key: string, callback: () => void) => () => void;
   registerDeactivatedCallback: (
@@ -32,7 +34,7 @@ export const KeepAliveContext = createContext<IKeepAliveContext | undefined>(
 export interface KeepAliveProviderProps {
   children: React.ReactNode;
   activeKey: string;
-  keepAliveRef: RefObject<KeepAliveRef>;
+  keepAliveRef: KeepAliveContextRef;
 }
 
 export const KeepAliveProvider = memo(function KeepAliveProvider({

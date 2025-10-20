@@ -1,10 +1,13 @@
-import { memo, useMemo, useRef } from 'react';
+import { createRef, memo, useMemo } from 'react';
 import { useLocation, useOutlet } from 'react-router-dom';
 import { KeepAlive, type KeepAliveProps, type KeepAliveRef } from './KeepAlive';
-import { KeepAliveProvider } from './KeepAliveContext';
+import {
+  type KeepAliveContextRef,
+  KeepAliveProvider,
+} from './KeepAliveContext';
 
 export interface KeepAliveOutletProps extends Partial<KeepAliveProps> {
-  keepAliveRef?: React.RefObject<KeepAliveRef | undefined>;
+  keepAliveRef?: KeepAliveContextRef;
 }
 
 /**
@@ -20,18 +23,21 @@ export const KeepAliveOutlet = memo(function KeepAliveOutlet({
 }: KeepAliveOutletProps) {
   const outlet = useOutlet();
   const location = useLocation();
-  const aliveRef = useRef<KeepAliveRef>();
-
-  const finalAliveRef = useMemo(() => {
-    return keepAliveRef || aliveRef;
-  }, [keepAliveRef]) as React.RefObject<KeepAliveRef>;
+  const internalAliveRef = useMemo(() => createRef<KeepAliveRef | null>(), []);
+  const finalAliveRef = useMemo(
+    () => keepAliveRef ?? internalAliveRef,
+    [internalAliveRef, keepAliveRef],
+  );
   const finalActiveKey = useMemo(
     () => activeKey || location.pathname + location.search,
     [activeKey, location.pathname, location.search],
   );
 
   return (
-    <KeepAliveProvider keepAliveRef={finalAliveRef} activeKey={finalActiveKey}>
+    <KeepAliveProvider
+      keepAliveRef={finalAliveRef as KeepAliveContextRef}
+      activeKey={finalActiveKey}
+    >
       <KeepAlive ref={finalAliveRef} activeKey={finalActiveKey} {...props}>
         {outlet}
       </KeepAlive>

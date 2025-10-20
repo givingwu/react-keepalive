@@ -4,6 +4,7 @@ import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { KeepAliveOutlet } from '../../src/components/KeepAliveOutlet';
+import type { KeepAliveRef } from '../../src/components/KeepAlive';
 
 // 创建测试页面组件
 const HomePage = () => <div>Home Page</div>;
@@ -117,7 +118,7 @@ describe('KeepAliveOutlet Integration Tests', () => {
   });
 
   it('should handle keepAliveRef prop', () => {
-    const keepAliveRef = { current: null };
+    const keepAliveRef = React.createRef<KeepAliveRef>();
 
     const TestApp = () => (
       <MemoryRouter>

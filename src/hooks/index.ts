@@ -1,7 +1,6 @@
 import type { EffectCallback } from 'react';
 import { type DependencyList, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
-import type { KeepAliveRef } from '../components/KeepAlive';
 import { useKeepAliveContext } from '../components/KeepAliveContext';
 
 export const useKeepAliveEffect = (
@@ -83,5 +82,9 @@ export const useActiveEffect = (
 export const useKeepAliveRef = () => {
   const { keepAliveRef } = useKeepAliveContext();
 
-  return keepAliveRef.current as KeepAliveRef;
+  if (!keepAliveRef.current) {
+    throw new Error('KeepAlive ref is not available yet.');
+  }
+
+  return keepAliveRef.current;
 };

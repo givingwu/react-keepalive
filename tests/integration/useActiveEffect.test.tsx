@@ -37,7 +37,7 @@ const Wrapper = ({
   initialPath: string;
   activeKey: string;
 }) => {
-  const ref = useRef<KeepAliveRef>(null);
+  const ref = useRef<KeepAliveRef | null>(null);
 
   return (
     <MemoryRouter initialEntries={[initialPath]}>

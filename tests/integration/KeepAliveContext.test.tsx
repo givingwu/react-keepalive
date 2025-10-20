@@ -1,6 +1,6 @@
 /** biome-ignore-all lint/suspicious/noExplicitAny: <it just for testing> */
 import { act, render, screen } from '@testing-library/react';
-import { useEffect } from 'react';
+import { createRef, useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { KeepAliveRef } from '../../src/components/KeepAlive';
 import {
@@ -36,7 +36,7 @@ const TestConsumer = ({
 
 describe('KeepAliveContext', () => {
   it('should provide context values', () => {
-    const mockRef = { current: null } as React.RefObject<KeepAliveRef>;
+    const mockRef = createRef<KeepAliveRef>();
 
     render(
       <KeepAliveProvider activeKey="test-key" keepAliveRef={mockRef}>
@@ -68,7 +68,7 @@ describe('KeepAliveContext', () => {
   });
 
   it('should register and trigger activated callbacks', () => {
-    const mockRef = { current: null } as React.RefObject<KeepAliveRef>;
+    const mockRef = createRef<KeepAliveRef>();
     const mockCallback = vi.fn();
 
     const TestComponent = () => {
@@ -102,7 +102,7 @@ describe('KeepAliveContext', () => {
   });
 
   it('should register and trigger deactivated callbacks', () => {
-    const mockRef = { current: null } as React.RefObject<KeepAliveRef>;
+    const mockRef = createRef<KeepAliveRef>();
     const mockCallback = vi.fn();
 
     const TestComponent = () => {
@@ -138,7 +138,7 @@ describe('KeepAliveContext', () => {
   it('should handle activeKey changes and trigger callbacks', () => {
     vi.useFakeTimers();
 
-    const mockRef = { current: null } as React.RefObject<KeepAliveRef>;
+    const mockRef = createRef<KeepAliveRef>();
     const activatedCallback = vi.fn();
     const deactivatedCallback = vi.fn();
 
@@ -192,7 +192,7 @@ describe('KeepAliveContext', () => {
   });
 
   it('should handle callback errors gracefully', () => {
-    const mockRef = { current: null } as React.RefObject<KeepAliveRef>;
+    const mockRef = createRef<KeepAliveRef>();
     const errorCallback = vi.fn(() => {
       throw new Error('Test error');
     });
@@ -235,7 +235,7 @@ describe('KeepAliveContext', () => {
   });
 
   it('should properly unregister callbacks', () => {
-    const mockRef = { current: null } as React.RefObject<KeepAliveRef>;
+    const mockRef = createRef<KeepAliveRef>();
     const mockCallback = vi.fn();
     let unregisterFn: (() => void) | null = null;
 
