@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "lib": ["DOM", "ESNext"],
-    "module": "ESNext",
+    "module": "es2015",
     "jsx": "react-jsx",
     "strict": true,
     "skipLibCheck": true,

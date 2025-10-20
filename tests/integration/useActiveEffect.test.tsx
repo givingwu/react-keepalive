@@ -154,7 +154,7 @@ describe('useActiveEffect', () => {
       vi.runAllTimers();
     });
 
-    expect(activatedSpy).toHaveBeenCalledTimes(5);
+    expect(activatedSpy).toHaveBeenCalledTimes(4);
   });
 
   it('It should call the callback again when the dependencies change', () => {

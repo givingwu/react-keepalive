@@ -10,7 +10,6 @@ import {
   useMemo,
   useReducer,
   useRef,
-  useState,
 } from 'react';
 import { LRUCache } from '../lru-cache';
 
@@ -111,7 +110,12 @@ const normalizeMatcher = (
     return matcher;
   }
 
-  return key => matcher.test(key);
+  return key => {
+    if (matcher.global || matcher.sticky) {
+      matcher.lastIndex = 0;
+    }
+    return matcher.test(key);
+  };
 };
 
 export const KeepAlive = memo(
@@ -128,9 +132,9 @@ export const KeepAlive = memo(
       ref,
     ) => {
       const cacheRef = useRef(new LRUCache<string, CacheEntry>(maxCacheSize));
+      const cacheRevisionRef = useRef(0);
       const disabledKeysRef = useRef(new Set<string>());
-      const [renderRevision, bumpRevision] = useReducer(count => count + 1, 0);
-      const [displayActiveKey, setDisplayActiveKey] = useState(activeKey);
+      const [, forceUpdate] = useReducer(count => count + 1, 0);
 
       const includeMatcher = useMemo(
         () => normalizeMatcher(include),
@@ -169,6 +173,7 @@ export const KeepAlive = memo(
       if (!shouldCacheActive) {
         if (cachedEntry) {
           cache.delete(activeKey);
+          cacheRevisionRef.current += 1;
         }
       } else if (!cachedEntry) {
         cache.set(activeKey, {
@@ -176,21 +181,37 @@ export const KeepAlive = memo(
           node: children,
           revision: 0,
         });
+        cacheRevisionRef.current += 1;
       } else if (cachedEntry.node !== children) {
         cache.set(activeKey, {
           key: activeKey,
           node: children,
-          revision: cachedEntry.revision,
+          revision: cachedEntry.revision + 1,
         });
+        cacheRevisionRef.current += 1;
       } else {
         cache.get(activeKey);
       }
 
-      useEffect(() => {
-        if (displayActiveKey !== activeKey) {
-          setDisplayActiveKey(activeKey);
+      const cachedKeys = cache.keys();
+      let pruned = false;
+
+      for (const key of cachedKeys) {
+        if (key === activeKey) {
+          continue;
         }
-      }, [activeKey, displayActiveKey]);
+
+        if (!shouldCacheKey(key)) {
+          cache.delete(key);
+          pruned = true;
+        }
+      }
+
+      if (pruned) {
+        cacheRevisionRef.current += 1;
+      }
+
+      const cacheRevision = cacheRevisionRef.current;
 
       useEffect(() => {
         const disabledKeys = disabledKeysRef.current;
@@ -207,9 +228,17 @@ export const KeepAlive = memo(
       }, [activeKey]);
 
       useEffect(() => {
-        if (maxCacheSize !== cacheRef.current.getCapacity()) {
-          cacheRef.current.setCapacity(maxCacheSize);
-          bumpRevision();
+        const cacheInstance = cacheRef.current;
+
+        if (maxCacheSize === cacheInstance.getCapacity()) {
+          return;
+        }
+
+        const trimmed = cacheInstance.setCapacity(maxCacheSize);
+
+        if (trimmed) {
+          cacheRevisionRef.current += 1;
+          forceUpdate();
         }
       }, [maxCacheSize]);
 
@@ -222,6 +251,11 @@ export const KeepAlive = memo(
         };
       }, [cleanOnUnmount]);
 
+      const bumpCacheRevision = useCallback(() => {
+        cacheRevisionRef.current += 1;
+        forceUpdate();
+      }, []);
+
       const refresh = useCallback(
         (key?: string) => {
           const target = key ?? activeKey;
@@ -231,7 +265,7 @@ export const KeepAlive = memo(
 
           if (!shouldCacheKey(target)) {
             if (cacheInstance.delete(target)) {
-              bumpRevision();
+              bumpCacheRevision();
             }
             return;
           }
@@ -240,7 +274,7 @@ export const KeepAlive = memo(
 
           if (!entry) {
             if (target === activeKey) {
-              bumpRevision();
+              bumpCacheRevision();
             }
             return;
           }
@@ -250,9 +284,9 @@ export const KeepAlive = memo(
             node: entry.node,
             revision: entry.revision + 1,
           });
-          bumpRevision();
+          bumpCacheRevision();
         },
-        [activeKey, shouldCacheKey],
+        [activeKey, bumpCacheRevision, shouldCacheKey],
       );
 
       const destroy = useCallback(
@@ -263,7 +297,7 @@ export const KeepAlive = memo(
             if (typeof key === 'undefined') {
               cacheInstance.delete(activeKey);
               disabledKeysRef.current.add(activeKey);
-              bumpRevision();
+              bumpCacheRevision();
               return;
             }
 
@@ -280,11 +314,11 @@ export const KeepAlive = memo(
             });
 
             if (touched || disabledActive) {
-              bumpRevision();
+              bumpCacheRevision();
             }
           });
         },
-        [activeKey],
+        [activeKey, bumpCacheRevision],
       );
 
       const destroyOther = useCallback(
@@ -303,11 +337,11 @@ export const KeepAlive = memo(
             }
 
             if (touched) {
-              bumpRevision();
+              bumpCacheRevision();
             }
           });
         },
-        [activeKey],
+        [activeKey, bumpCacheRevision],
       );
 
       const destroyAll = useCallback(() => {
@@ -317,9 +351,9 @@ export const KeepAlive = memo(
           cacheInstance.clear();
           disabledKeysRef.current.clear();
           disabledKeysRef.current.add(activeKey);
-          bumpRevision();
+          bumpCacheRevision();
         });
-      }, [activeKey]);
+      }, [activeKey, bumpCacheRevision]);
 
       const isCached = useCallback(
         (key?: string) => {
@@ -354,19 +388,14 @@ export const KeepAlive = memo(
         ],
       );
 
-      // biome-ignore lint/correctness/useExhaustiveDependencies: <we need to rerender when revision changes>
       const rendered = useMemo(() => {
         const nodes: ReactNode[] = [];
         const cacheInstance = cacheRef.current;
-        const entries = Array.from(cacheInstance.entries());
+        // Touch cacheRevision so the memo recomputes when cache mutations occur.
+        void cacheRevision;
 
-        for (const [key, entry] of entries) {
-          if (!shouldCacheKey(key)) {
-            cacheInstance.delete(key);
-            continue;
-          }
-
-          const isActive = key === displayActiveKey;
+        for (const [key, entry] of cacheInstance.entries()) {
+          const isActive = key === activeKey;
 
           nodes.push(
             <Suspense key={`${key}:${entry.revision}`} fallback={null}>
@@ -380,14 +409,12 @@ export const KeepAlive = memo(
         }
 
         return nodes;
-      }, [displayActiveKey, renderRevision, shouldCacheKey]);
+      }, [activeKey, cacheRevision]);
 
       return (
         <>
           {rendered}
-          {!shouldCacheActive && displayActiveKey === activeKey
-            ? children
-            : null}
+          {!shouldCacheActive ? children : null}
         </>
       );
     },
